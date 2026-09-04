@@ -1,0 +1,7 @@
+question,answer,category,priority
+What are the parameters of a normal distribution?,The mean and the standard deviation.,Distributions,core
+When is a binomial distribution appropriate?,"For a fixed number of independent trials, each with the same probability of success.",Distributions,core
+What does a Poisson distribution model?,The count of events in a fixed interval when events occur independently at a constant average rate.,Distributions,core
+What is a uniform distribution?,A distribution in which every outcome in the range is equally likely.,Distributions,support
+What does the central limit theorem state?,"The sampling distribution of the mean approaches a normal distribution as sample size grows, for most underlying distributions.",Theory,core
+What is a heavy tailed distribution?,One that produces extreme values far more often than a normal distribution with the same variance.,Distributions,support

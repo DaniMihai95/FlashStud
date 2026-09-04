@@ -1,0 +1,57 @@
+# FlashStud publishes an allow-list, not a deny-list.
+#
+# Everything in this folder is ignored by default and only the files that make
+# up the public app are re-included below. Course material, personal decks,
+# study progress, backups and notes therefore cannot reach the repository by
+# accident, and a new private file is private the moment it is created.
+#
+# Adding a genuinely public file to the project means adding it here too.
+
+*
+
+# The app itself
+!.gitignore
+!.gitattributes
+!LICENSE
+!README.md
+!index.html
+!manifest.json
+!icon-*.png
+!flashstud_server.py
+!start_flashstud.sh
+!start_flashstud.bat
+!start_flashstud.command
+
+# Public sample content, tests and README images
+!samples/
+!samples/**
+!tests/
+!tests/**
+!docs/
+!docs/**
+
+# Test tooling
+!package.json
+!package-lock.json
+!playwright.config.js
+
+# Never publishable, restated so the intent survives an edit to the list above
+/decks/
+/practice/
+/personal-media/
+/personal-fonts/
+/private-decks.js
+*.recall-backup.json
+*.flashstud-backup.json
+node_modules/
+test-results/
+playwright-report/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# The private deny-list names what it protects, so it stays local
+/tests/private-terms.txt

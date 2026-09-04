@@ -1,0 +1,11 @@
+question,answer,category,priority
+What does a p value measure?,"The probability of data at least as extreme as the observed data, assuming the null hypothesis is true.",Inference,core
+What is the difference between a population and a sample?,"A population is every unit of interest; a sample is the subset actually measured.",Foundations,core
+What is the standard error of the mean?,"The standard deviation of the sampling distribution of the mean, estimated as s divided by the square root of n.",Inference,core
+What does a 95 percent confidence interval mean?,"Under repeated sampling, 95 percent of intervals built this way would contain the true parameter.",Inference,core
+When is the median a better summary than the mean?,"When the distribution is skewed or contains outliers, because the median is not pulled by extreme values.",Descriptives,core
+What is statistical power?,The probability of rejecting the null hypothesis when a real effect of a given size exists.,Inference,support
+What is a Type I error?,Rejecting a null hypothesis that is actually true.,Inference,core
+What is a Type II error?,Failing to reject a null hypothesis that is actually false.,Inference,core
+Why does correlation not imply causation?,"A shared cause, selection, or reverse causation can produce association without any causal path from one variable to the other.",Foundations,core
+What is regression to the mean?,"The tendency for an extreme measurement to be followed by one closer to the average, purely because of measurement noise.",Foundations,support

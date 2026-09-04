@@ -1,0 +1,38 @@
+{
+  "id": "sample-descriptives",
+  "subject": "Statistics",
+  "title": "Describing a small dataset",
+  "source": "FlashStud sample pack",
+  "estimatedMinutes": 25,
+  "tasks": [
+    {
+      "id": "load",
+      "title": "Read the data",
+      "prompt": "Load a CSV of exam scores into a list of numbers and report how many rows you read.",
+      "starter": "import csv\n\nwith open('scores.csv') as handle:\n    rows = list(csv.DictReader(handle))\n",
+      "hint": "DictReader gives you strings, so convert the score column with float() before you do any arithmetic.",
+      "solution": "import csv\n\nwith open('scores.csv') as handle:\n    scores = [float(row['score']) for row in csv.DictReader(handle)]\n\nprint(len(scores), 'rows')"
+    },
+    {
+      "id": "centre",
+      "title": "Mean and median",
+      "prompt": "Compute the mean and the median of the scores without using a statistics library, then check both against statistics.mean and statistics.median.",
+      "hint": "For an even number of values the median is the average of the two middle values after sorting.",
+      "solution": "def mean(values):\n    return sum(values) / len(values)\n\ndef median(values):\n    ordered = sorted(values)\n    middle = len(ordered) // 2\n    if len(ordered) % 2:\n        return ordered[middle]\n    return (ordered[middle - 1] + ordered[middle]) / 2"
+    },
+    {
+      "id": "spread",
+      "title": "Sample standard deviation",
+      "prompt": "Compute the sample standard deviation and explain in one sentence why the denominator is n minus 1 rather than n.",
+      "hint": "The deviations are measured from the sample mean, which costs one degree of freedom.",
+      "solution": "def sample_sd(values):\n    m = sum(values) / len(values)\n    variance = sum((value - m) ** 2 for value in values) / (len(values) - 1)\n    return variance ** 0.5\n\n# Dividing by n - 1 corrects the downward bias that comes from measuring\n# deviations against the sample mean instead of the unknown population mean."
+    },
+    {
+      "id": "outliers",
+      "title": "Flag the outliers",
+      "prompt": "Report every score more than 1.5 interquartile ranges below the first quartile or above the third, and say what you would do with them.",
+      "hint": "Sort the values, split them at the median, and take the median of each half for the quartiles.",
+      "solution": "def quartiles(values):\n    ordered = sorted(values)\n    middle = len(ordered) // 2\n    lower = ordered[:middle]\n    upper = ordered[middle + 1:] if len(ordered) % 2 else ordered[middle:]\n    return median(lower), median(upper)\n\nq1, q3 = quartiles(scores)\nspan = 1.5 * (q3 - q1)\noutliers = [value for value in scores if value < q1 - span or value > q3 + span]\n\n# Investigate them before removing anything: an outlier is often a data entry\n# error, but it can equally be the most informative observation in the set."
+    }
+  ]
+}
