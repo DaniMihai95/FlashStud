@@ -1,6 +1,7 @@
+// Items to fill: 0
 // End-to-end tests for FlashStud, driven against the public sample decks.
 const { test, expect } = require('@playwright/test');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawn } = require('node:child_process');
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
@@ -28,6 +29,12 @@ async function startQuiz(page, { count = 3, deck = null, order = null } = {}) {
   await expect(page.locator('#studyView')).toHaveClass(/active/);
 }
 
+async function importText(page, name, text) {
+  await page.locator('#fileInput').setInputFiles({
+    name, mimeType: 'text/plain', buffer: Buffer.from(text),
+  });
+}
+
 test.describe('branding', () => {
   test('the app presents itself as FlashStud', async ({ page }) => {
     await openApp(page);
@@ -42,7 +49,7 @@ test.describe('branding', () => {
     await expect(page.locator('#helpDialogTitle')).toHaveText('How FlashStud works');
     await page.locator('#helpDialog button[data-close-dialog]').click();
     await page.locator('#settingsBtn').click();
-    await expect(page.locator('#settingsDialogTitle')).toHaveText('Make FlashStud yours');
+    await expect(page.locator('#settingsDialogTitle')).toHaveText('FlashStud settings');
   });
 
   test('no visible text contains a non-ASCII dash', async ({ page }) => {
@@ -88,6 +95,21 @@ test.describe('deck syncing', () => {
 });
 
 test.describe('quiz flow', () => {
+  test('a new quiz defaults to every matching card even when the deck has more than 20', async ({ page }) => {
+    await openApp(page);
+    const cards = ['question,answer,category', ...Array.from({ length: 32 }, (_, i) =>
+      `Question ${i + 1},Answer ${i + 1},${i < 25 ? 'Main' : 'Extra'}`)].join('\n');
+    await importText(page, 'Large deck.csv', cards);
+    await page.locator('#heroStudyBtn').click();
+    await page.locator('#setupDeck').selectOption({ label: 'Large deck' });
+    await expect(page.locator('#quizCount')).toHaveValue('');
+    await expect(page.locator('#availableCount')).toHaveText('32');
+    await page.locator('label.choice').filter({ hasText: /^Extra$/ }).click();
+    await expect(page.locator('#availableCount')).toHaveText('25');
+    await page.locator('#beginQuizBtn').click();
+    await expect(page.locator('#studyProgressText')).toHaveText('1 / 25');
+  });
+
   test('a card can be revealed and graded through to the summary', async ({ page }) => {
     await openApp(page);
     await startQuiz(page, { count: 2 });
@@ -145,6 +167,70 @@ test.describe('quiz flow', () => {
     await openApp(page);
     await expect(page.locator('#statAccuracy')).toHaveText('n/a');
   });
+});
+
+test('two devices share decks, interrupted quizzes, offline edits, and completed history', async ({ browser }) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flashstud-device-test-'));
+  const server = spawn('python3', ['-B', 'tests/demo_server.py', '--port', '0',
+    '--sync-file', path.join(tmp, 'shared.json')], { cwd: path.join(__dirname, '..') });
+  const closed = new Promise(resolve => server.once('close', resolve));
+  const [laptop, tablet] = await Promise.all([
+    browser.newContext(),
+    browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true }),
+  ]);
+  try {
+    const url = await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.once('exit', code => reject(new Error(`The sync test server exited with ${code}`)));
+      server.stdout.on('data', data => {
+        const address = data.toString().match(/http:\/\/127\.0\.0\.1:\d+/);
+        if (address) resolve(address[0]);
+      });
+    });
+    const first = await laptop.newPage();
+    const second = await tablet.newPage();
+    const syncStatus = page => page.locator('#deviceSyncStatus');
+    await Promise.all([first.goto(url), second.goto(url)]);
+    await expect(syncStatus(first)).toHaveText('Synced across devices');
+    await expect(syncStatus(second)).toHaveText('Synced across devices');
+    await importText(first, 'Synced deck.csv', 'question,answer\nFirst prompt,One\nSecond prompt,Two\n');
+    await expect(second.locator('#deckGrid')).toContainText('Synced deck');
+    await startQuiz(first, { count: 2, deck: 'Synced deck' });
+    await first.locator('#revealBtn').click();
+    await first.locator('.grade-btn[data-grade="Good"]').click();
+    await first.locator('#exitStudyBtn').click();
+    await expect(second.locator('#unfinishedQuizList')).toContainText('Card 2 of 2');
+    await second.locator('#unfinishedQuizList').getByRole('button', { name: 'Resume' }).click();
+    await expect(second.locator('#studyQuestion')).toHaveText('Second prompt');
+
+    await tablet.setOffline(true);
+    await second.locator('#studyBookmarkBtn').click();
+    await second.locator('#revealBtn').click();
+    await second.locator('.grade-btn[data-grade="Easy"]').click();
+    await expect(second.locator('#summaryView')).toHaveClass(/active/);
+    await first.locator('#settingsBtn').click();
+    await first.locator('[data-theme-choice="ocean"]').click();
+    await first.locator('#settingsDialog [data-close-dialog]').click();
+    await expect(syncStatus(first)).toHaveText('Synced across devices');
+    await tablet.setOffline(false);
+    await second.locator('.main-nav [data-route="history"]').click();
+    await expect(second.locator('#historyList')).toContainText('Synced deck');
+    await expect(second.locator('html')).toHaveAttribute('data-theme', 'ocean');
+    await expect(first.locator('#statReviews')).toHaveText('1');
+    await expect(first.locator('#resumeBanner')).toBeHidden();
+    await first.reload();
+    await expect(first.locator('#statReviews')).toHaveText('1');
+    await expect(first.locator('#statLearned')).toHaveText('2');
+    await first.locator('#browseDeckSelect').selectOption({ label: 'Synced deck' });
+    const savedCard = first.locator('.browse-row').filter({ hasText: 'Second prompt' });
+    await savedCard.locator('summary').click();
+    await expect(savedCard.getByRole('button', { name: 'Bookmarked' })).toBeVisible();
+  } finally {
+    await Promise.all([laptop.close(), tablet.close()]);
+    server.kill();
+    await closed;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test.describe('importing', () => {
@@ -268,12 +354,6 @@ test.describe('Anki compatibility', () => {
     'Basic\tLanguages::Spanish\tGracias\t<div>Thank you</div>\t',
   ].join('\n');
 
-  async function importText(page, name, text) {
-    await page.locator('#fileInput').setInputFiles({
-      name, mimeType: 'text/plain', buffer: Buffer.from(text),
-    });
-  }
-
   test('an Anki text export imports the real questions, not the note type', async ({ page }) => {
     await openApp(page);
     await importText(page, 'Spanish.txt', ANKI_EXPORT);
@@ -326,6 +406,7 @@ test.describe('Anki compatibility', () => {
 
   test('a deck exports in the format Anki imports', async ({ page }) => {
     await openApp(page);
+    await page.getByLabel('Manage Capitals').click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#deckGrid .deck-card', { hasText: 'Capitals' }).getByText('To Anki').click(),
@@ -350,6 +431,7 @@ test.describe('Anki compatibility', () => {
 
   test('a deck survives a round trip out to Anki and back', async ({ page }) => {
     await openApp(page);
+    await page.getByLabel('Manage Capitals').click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.locator('#deckGrid .deck-card', { hasText: 'Capitals' }).getByText('To Anki').click(),

@@ -1,13 +1,12 @@
 # FlashStud
 
-FlashStud is a local-first flashcard, practical, and focus app for studying
-across several subjects at once. The whole app is a single `index.html` file:
-no account, no build step, no package install, and no external service. Your
-decks, grades, notes, and history stay in your own browser.
+Items to fill: 0
 
-Everything runs locally on your own machine: FlashStud is served from
-`127.0.0.1`, makes no network calls, and sends nothing anywhere. It is open
-source under the [MIT license](LICENSE).
+FlashStud is a local-first flashcard, practical, and focus app for studying
+across several subjects at once. It needs no account, build step, or external
+service. The launcher serves it locally on `127.0.0.1`. A private FlashStud server can
+also sync study data across your devices. FlashStud is open source under the
+[MIT license](LICENSE).
 
 ![The FlashStud dashboard](docs/screenshots/01-dashboard.png)
 
@@ -226,15 +225,25 @@ all. Both work the same on Windows, macOS, and Linux.
 
 ## Your data
 
-Decks, progress, preferences, notes, bookmarks, and focus history live in the
-browser's local storage. Uploaded audio and fonts live in IndexedDB. Browser
-storage belongs to an origin, so stay on the launcher's `127.0.0.1:8765`
-address for one consistent store; opening `index.html` from disk uses a
-separate one.
+Use the same private FlashStud address on each device. When the dashboard
+shows **Synced across devices**, the shared state includes your decks and
+card edits, ratings, notes, bookmarks, quizzes and history, practice drafts,
+listening and presentation progress, settings, and focus sessions. Opening a
+browser with existing study data adds records the server does not already
+have. Changes made in an open tab during a disconnect are queued in the
+browser and sent when it reconnects. Other open devices check for updates
+every few seconds. For two edits to the same record, the most recently
+received edit takes precedence.
 
-Settings has a Data tab that downloads everything as a single
-`flashstud-<date>.flashstud-backup.json` file and restores it later. Backups
-from the app's earlier name are still accepted.
+Start a private server with `--sync-file` pointing to a writable state file
+outside the app folder. Bind `--host` to an address accessible only to the
+devices you trust, such as a Tailscale IP. Everyone who can reach that instance
+shares the same library.
+
+The standard launcher and direct-file mode store data in the browser for the
+address you opened. Uploaded audio and fonts stay on the device that owns
+them. Use **Settings > Data** to download or restore a study backup. The JSON
+backup includes decks and study data. Older FlashStud backups are accepted.
 
 ## Tests
 

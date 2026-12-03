@@ -18,6 +18,9 @@
 !manifest.json
 !icon-*.png
 !flashstud_server.py
+!flashstud-sync.js
+!ctai-watch.js
+!ctai-watch.css
 !start_flashstud.sh
 !start_flashstud.bat
 !start_flashstud.command

@@ -1,10 +1,11 @@
 <!doctype html>
+<!-- Items to fill: 0 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f7f4ec">
+  <meta name="theme-color" content="#f5f4ef">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,6 +13,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="ctai-watch.css">
   <title>FlashStud: Local Flashcards</title>
   <script>
     // Pick the theme before the first paint. applyAppearance() runs after the
@@ -28,20 +30,20 @@
   </script>
   <style>
     :root {
-      --ink: #17332f;
-      --muted: #657873;
-      --paper: #f7f4ec;
-      --card: #fffdf8;
+      --ink: #242a24;
+      --muted: #566158;
+      --paper: #f5f4ef;
+      --card: #fcfbf7;
       --control:#ffffff;
       --button-text:#ffffff;
-      --line: #dfe4dc;
-      --teal: #146d62;
-      --teal-dark: #0d5048;
-      --mint: #dceee8;
+      --line: #d8dcd3;
+      --teal: #30604c;
+      --teal-dark: #244b3b;
+      --mint: #e6ede4;
       --amber: #d98e2f;
       --red: #b94d45;
-      --shadow: 0 18px 50px rgba(23, 51, 47, .10);
-      --radius: 22px;
+      --shadow: 0 4px 16px rgba(24, 34, 26, .08);
+      --radius: 10px;
 
       /* One horizontal inset for every top-level container. Before this, four
          different width formulas meant the topbar, the card and the grade row
@@ -87,13 +89,6 @@
       --easy-color:#74d18b;
       --hard-color:#e4ad61;
     }
-    html[data-theme="midnight"] .btn:not(.btn-primary):not(.btn-dark):not(.btn-danger), html[data-theme="midnight"] .input, html[data-theme="midnight"] .select, html[data-theme="midnight"] .choice span, html[data-theme="midnight"] .key { background:var(--control); color:var(--ink); }
-    /* Deliberately not restyled here. Including .grade-btn in the override above
-       outranked .grade-again/.grade-hard and flattened all four buttons to one
-       colour in dark mode; the per-grade rules already derive from --control. */
-    /* Derived from --card so the "Every color" customizer reaches panels in
-       dark mode too; the old hardcoded rgba() silently ignored it. */
-    html[data-theme="midnight"] .panel, html[data-theme="midnight"] .stat-card { background:color-mix(in srgb,var(--card) 94%,transparent); }
     html[data-card-style="gradient"] { --study-surface:linear-gradient(145deg,var(--card),var(--mint)); }
     html[data-card-style="minimal"] .study-card { box-shadow:none; border-width:2px; }
     html[data-card-style="square"] { --radius:10px; }
@@ -111,13 +106,6 @@
       background: var(--paper);
       font-family: var(--font-body);
     }
-    /* The gradients live on a fixed layer instead of on body. body is the
-       scrolling box, so painting two gradients there repainted them on every
-       scroll frame -- the main source of scroll jank on the phone. */
-    body::before {
-      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background:radial-gradient(circle at 8% 4%,color-mix(in srgb,var(--control) 75%,transparent),transparent 27rem),linear-gradient(150deg,var(--paper),color-mix(in srgb,var(--paper) 68%,var(--mint)));
-    }
     button, input, select { font: inherit; }
     button, label, select, [role="button"] { -webkit-tap-highlight-color: transparent; }
     button, [role="button"], label, select, summary { touch-action: manipulation; }
@@ -130,23 +118,26 @@
        that differs between them, so they can never drift out of alignment
        again the way four separate width formulas did. */
     .shell, .study-shell, .summary-wrap {
-      width: min(var(--max, 1180px), calc(100% - var(--gutter) * 2));
+      width: min(var(--max, 1060px), calc(100% - var(--gutter) * 2));
       margin-inline: auto;
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 24px 0 18px; gap: 20px;
+      min-height: 68px; padding: 12px 0; gap: 20px; border-bottom: 1px solid var(--line);
     }
     .brand { display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--ink); padding: 0; }
     .brand-mark {
-      width: 42px; height: 42px; display: grid; place-items: center;
-      background: var(--ink); color: var(--paper); border-radius: 13px; font: 800 21px/1 Georgia, serif;
-      box-shadow: 0 8px 18px rgba(23, 51, 47, .18);
+      width: 34px; height: 34px; display: grid; place-items: center;
+      background: var(--ink); color: var(--paper); border-radius: 5px; font: 700 20px/1 Georgia, serif;
     }
     .brand-copy { text-align: left; }
     .brand-name { display: block; font: 700 20px/1.1 Georgia, serif; letter-spacing: -.02em; }
-    .brand-tag { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .top-actions, .main-nav, .utility-nav { display: flex; align-items: center; gap: 4px; }
+    .main-nav { margin-right: 12px; }
+    .top-actions .btn { border-color: transparent; background: transparent; }
+    .top-actions .btn:hover, .top-actions [aria-current="page"] { background: var(--mint); }
+    .sync-status { color: var(--muted); font-size: .79rem; margin: 5px 0 0; }
+    .sync-status:empty, .hero .lede:empty { display: none; }
     /* backwards, not both. The only keyframe is "from", so the end state is
        already the element's own style and a forwards fill adds nothing -- but it
        does keep the animation holding the transform property after it finishes,
@@ -158,16 +149,16 @@
     @keyframes enter { from { opacity: 0; transform: translateY(5px); } }
 
     .hero {
-      display: grid; grid-template-columns: 1.35fr .65fr; gap: 28px; align-items: end;
-      padding: 58px 0 40px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center;
+      padding: 31px 0 24px;
     }
     .eyebrow { color: var(--teal); font-weight: 750; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
     h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -.025em; margin-top: 0; }
-    h1 { font-size: clamp(30px, 7vw, 76px); line-height: .98; margin-bottom: 22px; max-width: 800px; }
-    h2 { font-size: clamp(30px, 4vw, 46px); margin-bottom: 10px; }
-    h3 { font-size: 22px; margin-bottom: 8px; }
-    .lede { color: var(--muted); font-size: 18px; line-height: 1.65; max-width: 720px; margin: 0; }
-    .hero-actions { display: flex; flex-direction: column; gap: 10px; }
+    h1 { font-size: clamp(36px, 5vw, 54px); line-height: 1; margin: 0; }
+    h2 { font-size: clamp(24px, 3.2vw, 34px); margin-bottom: 10px; }
+    h3 { font-size: 20px; margin-bottom: 8px; }
+    .lede { color: var(--muted); font-size: 1rem; line-height: 1.5; margin: 9px 0 0; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .server-warning {
       margin: 0 0 22px;
       padding: 16px 18px;
@@ -180,25 +171,24 @@
     .server-warning strong { display: block; margin-bottom: 3px; }
     .server-warning code { user-select: all; }
     .btn {
-      border: 1px solid transparent; border-radius: 13px; padding: 12px 17px;
-      color: var(--ink); background: var(--control); font-weight: 700; transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+      border: 1px solid transparent; border-radius: 7px; padding: 10px 15px; min-height: 44px;
+      color: var(--ink); background: var(--control); font-weight: 650; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
     }
-    @media (hover: hover) and (pointer: fine) { .btn:hover { transform: translateY(-1px); } }
-    .btn:active { transform: scale(.97); }
     .grade-btn:active { transform: scale(.97); }
     .btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
     .btn:disabled:hover, .btn[disabled]:hover { transform: none; }
-    .btn-primary { background: var(--teal); color: var(--button-text); box-shadow: 0 8px 20px rgba(20, 109, 98, .18); }
+    .btn-primary { background: var(--teal); color: var(--button-text); box-shadow: none; }
     .btn-primary:hover { background: var(--teal-dark); }
     .btn-dark { background: var(--ink); color: var(--paper); }
-    .btn-ghost { border-color: var(--line); background: rgba(255,255,255,.5); }
+    .btn-ghost { border-color: var(--line); background: var(--card); }
+    .btn-ghost:hover { background: var(--mint); }
     .btn-danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 32%, transparent); background: color-mix(in srgb, var(--red) 10%, var(--control)); }
-    .btn-small { padding: 8px 11px; font-size: 13px; border-radius: 10px; }
+    .btn-small { padding: 8px 11px; font-size: .875rem; border-radius: 7px; }
     .btn-wide { width: 100%; }
-    .icon-btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+    .icon-btn { min-width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
     .resume-banner {
       display: none; align-items: center; justify-content: space-between; gap: 18px;
-      padding: 18px 20px; margin: 0 0 26px; border: 1px solid #a9cec5; background: var(--mint); border-radius: 16px;
+      padding: 15px 20px; margin: 0 0 16px; border: 1px solid var(--line); background: var(--mint); border-radius: var(--radius);
     }
     .resume-banner.show { display: flex; }
     .resume-banner p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
@@ -212,28 +202,44 @@
     .unfinished-more { justify-self: start; margin-top: var(--space-1); }
     .unfinished-more[hidden] { display: none; }
 
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 14px; margin-bottom: 34px; }
-    .stat-card, .panel {
-      background: var(--card);
-      background: color-mix(in srgb,var(--card) 90%,transparent); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+      border-block: 1px solid var(--line); margin: 20px 0 28px;
     }
-    .stat-card { padding: 20px; }
-    .stat-value { display: block; font: 700 34px/1 Georgia, serif; margin-bottom: 7px; }
-    .stat-label { color: var(--muted); font-size: 13px; }
-    .section-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin: 36px 0 16px; }
+    .stat-card { padding: 12px; }
+    .stat-card:first-child { padding-left: 0; }
+    .stat-value { display: block; font-size: 1.22rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .stat-label { color: var(--muted); font-size: .78rem; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 28px 0 14px; }
     .section-head h2, .section-head h3 { margin: 0; }
     .section-head p { color: var(--muted); margin: 5px 0 0; }
-    .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 16px; }
-    .subject-heading { grid-column: 1 / -1; display:flex; align-items:center; gap:12px; margin-top:14px; }
-    .subject-heading h3 { margin:0; font-size:22px; }
-    .subject-heading::after { content:""; height:1px; flex:1; background:var(--line); }
-    .deck-card { padding: 22px; display: flex; flex-direction: column; min-height: 235px; }
-    .deck-card-top { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-    .deck-icon { width: 44px; height: 44px; border-radius: 13px; background: var(--mint); display: grid; place-items: center; font-size: 20px; }
-    .badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 5px 9px; background: var(--mint); color: var(--ink); font-size: 11px; font-weight: 750; }
+    .deck-summary { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: .85rem; }
+    .deck-summary a { color: var(--teal); text-underline-offset: .2em; }
+    .deck-grid { display: grid; gap: 20px; }
+    .subject-group { border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); }
+    .subject-heading { margin: 0; padding: 13px 17px; font: 650 .97rem/1.35 var(--font-body); letter-spacing: 0; }
+    .deck-card {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, 17%) auto;
+      align-items: center; gap: 18px; padding: 12px 16px; border-top: 1px solid var(--line);
+    }
+    .deck-card h4 { font-size: .99rem; font-weight: 650; margin: 0 0 4px; overflow-wrap: anywhere; }
+    .deck-meta, .deck-progress { color: var(--muted); font-size: .78rem; margin: 0; }
+    .deck-progress progress { display: block; width: 100%; height: 6px; margin-top: 4px; accent-color: var(--teal); }
+    .deck-card .deck-actions { justify-content: end; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .deck-menu { position: relative; }
+    .deck-menu[open] { z-index: 3; }
+    .deck-menu summary { list-style: none; display: grid; place-items: center; font-size: 1.15rem; }
+    .deck-menu summary::-webkit-details-marker { display: none; }
+    .deck-menu-actions {
+      position: absolute; z-index: 1; inset: calc(100% + 4px) 0 auto auto; width: max-content;
+      display: grid; padding: 4px; background: var(--card); border: 1px solid var(--line);
+      border-radius: 7px; box-shadow: var(--shadow);
+    }
+    .deck-menu-actions button { text-align: left; background: transparent; }
+    .deck-menu-actions button:hover { background: var(--mint); }
+    .badge { display: inline-flex; gap: 5px; border-radius: 4px; padding: 4px 7px; background: var(--mint); color: var(--ink); font-size: 11px; font-weight: 650; }
     .badge-warn { background: color-mix(in srgb, var(--amber) 22%, var(--control)); color: var(--ink); }
-    .deck-card h3 { margin: 20px 0 7px; }
-    .deck-meta { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
     .progress-track { height: 7px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--ink) 13%, transparent); margin: auto 0 15px; }
     .progress-fill { height: 100%; background: var(--teal); border-radius: inherit; transition: width var(--t-slow) var(--ease); }
     .card-question, .card-answer, .card-question-echo, .browse-answer, .browse-row, .row-label, .deck-card h3, .history-item, .library-row { overflow-wrap: anywhere; }
@@ -248,14 +254,47 @@
     .practice-solution { border-left:4px solid var(--teal); }
     .practice-actions, .practice-grade { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
     .practice-status { color:var(--muted); font-size:12px; }
+    .exam-path { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; margin:12px 0; }
+    .exam-step { display: flex; flex-direction: column; align-items: flex-start; padding: 12px 0 0; border-top: 1px solid var(--line); }
+    .exam-step .btn { margin-top: auto; }
+    #examPaths > section > h3 { font-family: var(--font-body); font-size: 1rem; letter-spacing: 0; }
+    #examPrepActions:empty { display: none; }
+    .exam-step h3 { margin:0 0 6px; font-size:1rem; }
+    .exam-step p { margin:0 0 8px; }
+    .exam-step progress { display:block; width:100%; margin:0 0 10px; accent-color:var(--teal); }
+    .listen-library { margin:12px 0; }
+    .listen-library > summary, .listen-transcript > summary, .listen-slides > summary { cursor:pointer; font-weight:650; padding:13px 10px; min-height:48px; }
+    .listen-library > summary { border:1px solid var(--line); border-radius:10px; background:var(--card); }
+    .listen-episode { display:grid; gap:7px; padding:14px 0; border-top:1px solid var(--line); }
+    .listen-episode:first-of-type { margin-top:10px; }
+    .listen-episode h4, .listen-episode p { margin:0; }
+    .listen-episode audio { width:min(100%,580px); height:54px; }
+    .listen-transcript p { margin-top:10px; line-height:1.55; }
+    .listen-series { margin:16px 0; }
+    .listen-series > h4 { margin:0; }
+    .listen-slides-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:12px; margin:9px 0; }
+    .listen-slides-grid figure { margin:0; min-width:0; }
+    .listen-slide-thumb { display:block; width:100%; padding:0; border:0; background:transparent; cursor:zoom-in; border-radius:8px; }
+    .listen-slides-grid img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:8px; }
+    .listen-slides-grid figcaption { margin-top:4px; font-size:12px; color:var(--muted); }
+    #listenSlideDialog { width:min(1160px,calc(100% - 16px)); }
+    .slide-viewer { padding:clamp(10px,2.4vw,24px); }
+    .slide-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .slide-toolbar button { min-width:48px; min-height:48px; }
+    .slide-toolbar .slide-close { margin-inline-start:auto; }
+    .slide-caption { font-size:clamp(16px,2.1vw,22px); margin:12px 0 8px; }
+    .slide-stage { overflow:auto; background:var(--mint); border-radius:8px; max-height:calc(100dvh - 180px); }
+    .slide-stage img { display:block; margin-inline:auto; max-width:100%; max-height:calc(100dvh - 180px); object-fit:contain; }
+    .slide-stage.is-zoomed img { width:max(100%,1440px); max-width:none; max-height:none; }
 
     .drop-zone {
-      padding: 32px; border: 2px dashed color-mix(in srgb, var(--teal) 42%, transparent); border-radius: var(--radius); text-align: center;
+      padding: 22px; border: 1px dashed var(--muted); border-radius: var(--radius);
       background: color-mix(in srgb, var(--card) 45%, transparent); transition: border var(--t-fast) var(--ease), background var(--t-fast) var(--ease); margin-bottom: 30px;
     }
     .drop-zone.dragging { border-color: var(--teal); background: var(--mint); }
     .drop-zone h3 { margin-bottom: 6px; }
     .drop-zone p { color: var(--muted); margin: 0 0 14px; }
+    .drop-zone .inline-controls { justify-content: flex-start; }
     .inline-controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
     /* max-width stops a select sizing itself to its widest option and pushing
        the page sideways on a narrow phone. */
@@ -274,8 +313,7 @@
     .row-label { display: inline-block; margin: 0 0 5px 20px; color: var(--teal); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; }
     .empty { text-align: center; color: var(--muted); padding: 35px 14px; }
 
-    .page-head { padding: 40px 0 24px; }
-    .page-head p { color: var(--muted); margin: 0; font-size: 17px; }
+    .page-head { padding: 30px 0 18px; }
     .setup-layout { display: grid; grid-template-columns: 1fr 310px; gap: 22px; align-items: start; padding-bottom: 50px; }
     .setup-form { padding: 26px; }
     .field { margin-bottom: 25px; }
@@ -319,7 +357,7 @@
     .study-card-inner.flipped { transform: rotateY(180deg); }
     .study-card {
       padding: clamp(25px, 6vw, 55px); display: flex; flex-direction: column; text-align: center;
-      background: var(--study-surface); border: 1px solid var(--line); border-radius: 30px; box-shadow: 0 24px 70px rgba(23,51,47,.13);
+      background: var(--study-surface); border: 1px solid var(--line); border-radius: var(--radius);
     }
     .face {
       position: absolute; inset: 0; overflow: hidden;
@@ -387,7 +425,7 @@
     .grade-good { color: var(--good-color); }
     .grade-easy { color: var(--easy-color); }
     .study-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); font-size: 12px; }
-    .key { border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 5px; border-radius: 5px; background: white; }
+    .key { border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 5px; border-radius: 5px; background: var(--control); }
     .btn-primary .key, .btn-dark .key { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.45); color: inherit; }
 
     .summary-wrap { --max: 900px; margin-block: 45px; }
@@ -540,11 +578,8 @@
       /* One step down, consumed by every shell at once. */
       :root { --gutter: 16px; }
       .topbar { padding-top: 15px; }
-      .brand-tag { display: none; }
-      .hero { grid-template-columns: 1fr; padding-top: 34px; }
-      .hero-actions { flex-direction: row; flex-wrap: wrap; }
-      /* Six tiles at a fixed 2 columns left one orphan on the last row. */
-      .stat-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+      .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stat-card { padding: 9px 8px 9px 0; }
       .setup-layout { grid-template-columns: 1fr; }
       /* Was order:-1, which put "Begin quiz" above the filters it summarises,
          so every change meant scrolling back up. Pinned to the bottom instead. */
@@ -574,7 +609,6 @@
       .browse-tools { grid-template-columns: 1fr; }
       .split-fields { grid-template-columns: 1fr; }
       .study-card-flip { min-height: 340px; }
-      .study-card { border-radius: 22px; }
       .study-foot span:last-child { display: none; }
       .study-meta-tools .badge { display: none; }
       #studyBookmarkBtn, #studyNoteBtn { width: 44px; padding: 0; font-size: 0; }
@@ -595,15 +629,17 @@
       .unfinished-actions { justify-content: start; }
     }
     @media (max-width: 520px) {
-      .brand-copy { display:none; }
-      .topbar { gap:6px; }
-      .top-actions { gap:4px; max-width:calc(100vw - 76px); overflow-x:auto; padding:3px; scrollbar-width:none; }
-      .top-actions::-webkit-scrollbar { display:none; }
-      .top-actions .btn { min-width:44px; min-height:44px; }
-      #focusQuickBtn,#musicQuickBtn,.top-actions [data-route="history"] { width:44px; padding:0; font-size:0; }
-      #focusQuickBtn::before { content:"◷"; font-size:17px; }
-      #musicQuickBtn::before { content:"♫"; font-size:17px; }
-      .top-actions [data-route="history"]::before { content:"↶"; font-size:17px; }
+      .topbar { flex-wrap: wrap; gap: 4px; }
+      .top-actions { display: contents; }
+      .main-nav { order: 2; width: 100%; margin: 0; }
+      .utility-nav { margin-left: auto; gap: 0; }
+      .top-actions .btn { min-width: 44px; }
+      #focusQuickBtn, #musicQuickBtn { width: 44px; padding: 0; font-size: 0; }
+      #focusQuickBtn::before { content: "◷"; font-size: 17px; }
+      #musicQuickBtn::before { content: "♫"; font-size: 17px; }
+      .deck-card { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+      .deck-progress { grid-row: 2; max-width: 150px; }
+      .deck-card .deck-actions { grid-column: 2; grid-row: 1 / span 2; }
       .rating-row { grid-template-columns: 1fr; gap: 4px; }
       .range-row { grid-template-columns: 1fr auto; }
       .range-row input[type="range"] { grid-column: 1 / -1; }
@@ -613,15 +649,10 @@
       .theme-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
-    /* Tablets: keep the two-column layouts in landscape, stack them in portrait. */
     @media (min-width: 761px) and (max-width: 1024px) {
       :root { --gutter: 20px; }
       .study-shell { --max: 760px; }
-    }
-    @media (min-width: 761px) and (max-width: 1024px) and (orientation: portrait) {
-      .setup-layout, .browse-tools { grid-template-columns: 1fr; }
-      .setup-summary { position: static; order: -1; }
-
+      .setup-layout { grid-template-columns: minmax(0, 1fr) 230px; }
     }
 
     /* Full-screen study on phone and tablet: the study screen becomes a fixed
@@ -726,16 +757,21 @@
   <header class="shell topbar">
     <button class="brand" type="button" data-route="home" aria-label="Go to dashboard">
       <span class="brand-mark">F</span>
-      <span class="brand-copy"><span class="brand-name">FlashStud</span><span class="brand-tag">Your quiet place to learn</span></span>
+      <span class="brand-copy"><span class="brand-name">FlashStud</span></span>
     </button>
     <div class="top-actions">
-      <button class="btn btn-ghost btn-small" id="focusQuickBtn" type="button" aria-label="Open focus timer">◷ Focus</button>
-      <button class="btn btn-ghost btn-small" id="musicQuickBtn" type="button" aria-label="Play background music">♫ Music</button>
-      <button class="btn btn-ghost btn-small" type="button" data-route="practice">Practice</button>
-      <button class="btn btn-ghost btn-small" type="button" data-route="history">History</button>
-      <button class="btn btn-ghost icon-btn" id="colorModeBtn" type="button" aria-label="Toggle light and dark mode">◐</button>
-      <button class="btn btn-ghost icon-btn" id="settingsBtn" type="button" aria-label="Customize appearance and music">⚙</button>
-      <button class="btn btn-ghost icon-btn" id="helpBtn" type="button" aria-label="Help and keyboard shortcuts">?</button>
+      <nav class="main-nav" aria-label="Study">
+        <button class="btn btn-small" type="button" data-route="home" aria-current="page">Library</button>
+        <button class="btn btn-small" type="button" data-route="practice">Practice</button>
+        <button class="btn btn-small" type="button" data-route="history">History</button>
+      </nav>
+      <div class="utility-nav">
+        <button class="btn btn-small" id="focusQuickBtn" type="button" aria-label="Open focus timer">◷ Focus</button>
+        <button class="btn btn-small" id="musicQuickBtn" type="button" aria-label="Play background music">♫ Music</button>
+        <button class="btn icon-btn" id="colorModeBtn" type="button" aria-label="Toggle light and dark mode">◐</button>
+        <button class="btn icon-btn" id="settingsBtn" type="button" aria-label="Open settings">⚙</button>
+        <button class="btn icon-btn" id="helpBtn" type="button" aria-label="Help and keyboard shortcuts">?</button>
+      </div>
     </div>
   </header>
 
@@ -743,14 +779,13 @@
     <section id="homeView" class="view active shell" aria-labelledby="homeTitle">
       <div class="hero">
         <div>
-          <div class="eyebrow">Study at your own pace</div>
-          <h1 id="homeTitle">Turn recall into a habit.</h1>
-          <p class="lede">Focused flashcards, useful feedback, and no account required. Everything stays in this browser.</p>
+          <h1 id="homeTitle">Study</h1>
+          <p class="lede"></p>
+          <p id="deviceSyncStatus" class="sync-status" role="status">Saved on this device</p>
         </div>
         <div class="hero-actions">
-          <button id="heroStudyBtn" class="btn btn-primary btn-wide" type="button">Start a quiz</button>
-          <button class="btn btn-ghost btn-wide" type="button" data-route="practice">Open practicals</button>
-          <button id="heroImportBtn" class="btn btn-ghost btn-wide" type="button">Import a deck</button>
+          <button id="heroImportBtn" class="btn btn-ghost" type="button">Import a deck</button>
+          <button id="heroStudyBtn" class="btn btn-primary" type="button">Start a quiz</button>
         </div>
       </div>
 
@@ -764,6 +799,12 @@
         <div style="width:100%"><strong>Unfinished quizzes</strong><div id="unfinishedQuizList" class="unfinished-list"></div></div>
       </div>
 
+      <section id="examPrep" class="panel practice-card" aria-labelledby="examPrepTitle" hidden>
+        <h2 id="examPrepTitle">Exam prep</h2>
+        <div id="examPaths"></div>
+        <div id="examPrepActions" class="practice-actions"></div>
+      </section>
+
       <div class="stat-grid" role="group" aria-label="Study statistics">
         <div class="stat-card"><span id="statCards" class="stat-value">0</span><span class="stat-label">total cards</span></div>
         <div class="stat-card"><span id="statLearned" class="stat-value">0</span><span class="stat-label">rated Good or Easy</span></div>
@@ -774,13 +815,13 @@
       </div>
 
       <div class="section-head">
-        <div><h2>Your subjects</h2><p>Each subject can contain as many focused decks as you need.</p></div>
-        <span id="deckCount" class="badge"></span>
+        <h2>Decks</h2>
+        <div class="deck-summary"><span id="deckCount"></span><a href="#browseSection">Browse cards</a></div>
       </div>
       <div id="deckGrid" class="deck-grid"></div>
 
       <div class="section-head" id="importSection">
-        <div><h2>Bring your own cards</h2><p>Add files under decks/&lt;subject&gt;/ for automatic organization, or import CSV, TSV, TXT, or an Anki .apkg manually.</p></div>
+        <h2>Import decks</h2>
       </div>
       <div id="dropZone" class="drop-zone">
         <h3>Drop a deck here</h3>
@@ -801,8 +842,8 @@
         <p id="folderSyncStatus" class="hint" style="margin:12px 0 0">Direct browser mode: connect a folder when you want to rescan it.</p>
       </div>
 
-      <div class="section-head">
-        <div><h2>Browse cards</h2><p>Search questions, answers, or categories.</p></div>
+      <div class="section-head" id="browseSection">
+        <h2>Browse cards</h2>
       </div>
       <div class="panel browse-panel">
         <div class="browse-tools">
@@ -815,16 +856,13 @@
     </section>
 
     <section id="practiceView" class="view shell" aria-labelledby="practiceTitle">
-      <div class="page-head">
-        <div class="eyebrow">Write first, check second</div>
-        <h2 id="practiceTitle">Practical notebooks</h2>
-        <p>Your drafts are saved in this browser. Reveal hints or solutions only after making a real attempt.</p>
-      </div>
+      <div class="page-head"><h1 id="practiceTitle">Practice</h1></div>
       <div class="practice-layout">
         <aside class="panel practice-sidebar">
           <div class="field"><label for="practiceSubject">Subject</label><select id="practiceSubject" class="select input"></select></div>
           <div class="field"><label for="practicePack">Exercise set</label><select id="practicePack" class="select input"></select></div>
           <div id="practicePackMeta" class="practice-status"></div>
+          <p id="practiceInstructions" class="practice-status" hidden></p>
           <button class="btn btn-ghost btn-wide" style="margin-top:14px" type="button" data-route="home">Back to dashboard</button>
         </aside>
         <div>
@@ -835,7 +873,7 @@
     </section>
 
     <section id="setupView" class="view shell" aria-labelledby="setupTitle">
-      <div class="page-head"><div class="eyebrow">Build a study session</div><h2 id="setupTitle">Quiz setup</h2><p>Choose exactly what you want to practise.</p></div>
+      <div class="page-head"><h1 id="setupTitle">New quiz</h1></div>
       <div class="setup-layout">
         <form id="setupForm" class="panel setup-form">
           <div class="field">
@@ -858,7 +896,7 @@
             <p class="hint">Core is exam-focused; support adds context; traps test common mistakes.</p>
           </fieldset>
           <div class="split-fields">
-            <div class="field"><label for="quizCount">Number of cards</label><input id="quizCount" class="input" type="number" min="1" value="20"></div>
+            <div class="field"><label for="quizCount">Number of cards <small>(optional)</small></label><input id="quizCount" class="input" type="number" min="1" placeholder="All matching cards"></div>
             <div class="field"><label for="quizOrder">Order</label><select id="quizOrder" class="select input"><option value="original">Keep deck order</option><option value="random">Randomize</option><option value="smart">Smart review</option></select></div>
           </div>
           <div class="field">
@@ -877,10 +915,9 @@
           </div>
         </form>
         <aside class="panel setup-summary">
-          <span class="badge">Ready when you are</span>
           <div id="availableCount" class="setup-count">0</div>
           <strong>cards match your filters</strong>
-          <p id="setupDescription">Select at least one category and rating to begin.</p>
+          <p id="setupDescription"></p>
           <button id="beginQuizBtn" class="btn btn-primary btn-wide" type="button">Begin quiz</button>
           <button class="btn btn-ghost btn-wide" style="margin-top:8px" type="button" data-route="home">Cancel</button>
         </aside>
@@ -940,7 +977,7 @@
     <section id="summaryView" class="view" aria-labelledby="summaryTitle">
       <div class="summary-wrap">
         <div class="panel summary-hero">
-          <div class="eyebrow">Session complete</div><h2 id="summaryTitle">Nicely done.</h2>
+          <h2 id="summaryTitle">Quiz results</h2>
           <div id="summaryScore" class="summary-score">0%</div><p id="summaryLine" class="lede" style="margin:auto"></p>
           <div class="summary-actions">
             <button id="reviewMissedBtn" class="btn btn-primary" type="button">Review missed</button>
@@ -954,16 +991,76 @@
     </section>
 
     <section id="historyView" class="view shell" aria-labelledby="historyTitle">
-      <div class="page-head"><div class="eyebrow">Your study trail</div><h2 id="historyTitle">Quiz history</h2><p>Revisit completed attempts or repeat a useful setup.</p></div>
+      <div class="page-head"><h1 id="historyTitle">Quiz history</h1></div>
       <div id="historyList" class="history-list"></div>
     </section>
   </main>
 
   <dialog id="helpDialog" aria-labelledby="helpDialogTitle">
     <div class="dialog-body"><h2 id="helpDialogTitle">How FlashStud works</h2><p>Choose a deck, narrow it by category or rating, and reveal each answer before grading your recall.</p>
-      <ul class="help-list"><li><strong>Again</strong> and <strong>Hard</strong> cards appear more often in Smart review.</li><li>Press <strong>Space</strong> to flip a card, then <strong>1-4</strong> to grade.</li><li>Use <strong>⚙</strong> to change colors, type size, card style, and background music.</li><li>Imported decks and progress stay only in this browser.</li><li>Delimited files may use commas, tabs, semicolons, or pipes. Quoted fields are supported.</li><li>Anki decks import either way: drop an <strong>.apkg</strong> in, or use Anki's <strong>Notes in Plain Text</strong> export. <strong>To Anki</strong> on a deck sends it back.</li></ul>
+      <ul class="help-list"><li><strong>Again</strong> and <strong>Hard</strong> cards appear more often in Smart review.</li><li>Press <strong>Space</strong> to flip a card, then <strong>1-4</strong> to grade.</li><li>Use <strong>⚙</strong> to change colors, type size, card style, and background music.</li><li>Use the same private FlashStud server on each device to sync decks and progress.</li><li>Delimited files may use commas, tabs, semicolons, or pipes. Quoted fields are supported.</li><li>Anki decks import either way: drop an <strong>.apkg</strong> in, or use Anki's <strong>Notes in Plain Text</strong> export. <strong>To Anki</strong> on a deck sends it back.</li></ul>
       <div class="dialog-actions"><button class="btn btn-primary" data-close-dialog type="button">Got it</button></div>
     </div>
+  </dialog>
+
+  <dialog id="listenSlideDialog" aria-labelledby="listenSlideCaption">
+    <div class="slide-viewer">
+      <div class="slide-toolbar">
+        <button id="listenSlidePrev" class="btn btn-ghost" type="button">Previous</button>
+        <button id="listenSlideNext" class="btn btn-ghost" type="button">Next</button>
+        <button id="listenSlideAudio" class="btn btn-primary" type="button">Play audio</button>
+        <button id="listenSlideZoom" class="btn btn-ghost" type="button" aria-pressed="false">Zoom in</button>
+        <button class="btn btn-ghost slide-close" data-close-dialog type="button">Close</button>
+      </div>
+      <h2 id="listenSlideCaption" class="slide-caption" aria-live="polite"></h2>
+      <div id="listenSlideStage" class="slide-stage" tabindex="0" aria-label="Slide image">
+        <img id="listenSlideImage" alt="">
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="ctaiWatch" aria-labelledby="ctaiWatchTitle">
+    <header class="ctai-watch-header">
+      <div>
+        <h2 id="ctaiWatchTitle">Watch CTAI</h2>
+        <p id="ctaiWatchChapter"></p>
+      </div>
+      <div class="ctai-watch-tools">
+        <button type="button" id="ctaiWatchReviewBtn" aria-expanded="false" aria-controls="ctaiWatchReview">Review</button>
+        <button type="button" id="ctaiWatchClose">Close</button>
+      </div>
+    </header>
+    <div class="ctai-watch-main">
+      <main class="ctai-watch-stage" id="ctaiWatchStage" aria-label="Presentation slide">
+        <section class="ctai-slide" id="ctaiWatchSlide" aria-labelledby="ctaiWatchSlideTitle">
+          <h3 id="ctaiWatchSlideTitle"></h3>
+          <div class="ctai-slide-body" id="ctaiWatchSlideBody"></div>
+        </section>
+      </main>
+      <aside class="ctai-watch-review" id="ctaiWatchReview" aria-label="Presentation review" hidden>
+        <label for="ctaiWatchSelect">Jump to chapter</label>
+        <select id="ctaiWatchSelect"></select>
+        <nav id="ctaiWatchOutline" aria-label="Chapter slides"></nav>
+        <details id="ctaiWatchTranscriptBox"><summary>Read transcript</summary><div id="ctaiWatchTranscript"></div></details>
+        <details id="ctaiWatchQuestionBox"><summary>Try the recall question</summary>
+          <p id="ctaiWatchQuestion"></p><details><summary>Reveal marking points</summary><p id="ctaiWatchAnswer"></p></details>
+        </details>
+        <details><summary>Source notes</summary><ul id="ctaiWatchSources"></ul></details>
+        <button type="button" id="ctaiWatchMock" hidden>Open 10-question mock</button>
+      </aside>
+    </div>
+    <footer class="ctai-watch-footer">
+      <p role="status" id="ctaiWatchStatus" hidden></p>
+      <input id="ctaiWatchTime" type="range" min="0" max="0" step="0.05" value="0" aria-label="Chapter playback position" disabled>
+      <div class="ctai-watch-controls">
+        <button type="button" id="ctaiWatchPrev">Previous</button>
+        <button type="button" id="ctaiWatchReplay">Replay slide</button>
+        <button type="button" id="ctaiWatchPlay" class="ctai-watch-play">Play</button>
+        <button type="button" id="ctaiWatchNext">Next</button>
+        <span id="ctaiWatchClock"></span>
+      </div>
+    </footer>
+    <audio id="ctaiWatchAudio" preload="metadata"></audio>
   </dialog>
 
   <dialog id="confirmDialog" aria-labelledby="confirmTitle">
@@ -972,7 +1069,7 @@
 
   <dialog id="settingsDialog" aria-labelledby="settingsDialogTitle">
     <div class="dialog-body">
-      <h2 id="settingsDialogTitle">Make FlashStud yours</h2>
+      <h2 id="settingsDialogTitle">FlashStud settings</h2>
       <div class="settings-tabs" role="group" aria-label="Settings sections">
         <button class="btn btn-ghost btn-small settings-tab active" data-settings-tab="appearance" type="button">Appearance</button>
         <button class="btn btn-ghost btn-small settings-tab" data-settings-tab="music" type="button">Music</button>
@@ -983,7 +1080,7 @@
       <div class="settings-section">
         <h3>Color theme</h3>
         <div id="themeChoices" class="theme-grid">
-          <button class="theme-swatch" data-theme-choice="paper" type="button"><span class="theme-preview" style="background:linear-gradient(135deg,#f7f4ec,#146d62)"></span>Paper</button>
+          <button class="theme-swatch" data-theme-choice="paper" type="button"><span class="theme-preview" style="background:linear-gradient(135deg,#f5f4ef,#30604c)"></span>Paper</button>
           <button class="theme-swatch" data-theme-choice="ocean" type="button"><span class="theme-preview" style="background:linear-gradient(135deg,#edf5f6,#16758d)"></span>Ocean</button>
           <button class="theme-swatch" data-theme-choice="lavender" type="button"><span class="theme-preview" style="background:linear-gradient(135deg,#f4f0f8,#7558a6)"></span>Lavender</button>
           <button class="theme-swatch" data-theme-choice="sunset" type="button"><span class="theme-preview" style="background:linear-gradient(135deg,#faf0e7,#c25f45)"></span>Sunset</button>
@@ -1027,14 +1124,14 @@
       <div id="settingsWording" class="settings-pane"><div class="settings-section"><h3>Interface wording</h3><p style="font-size:12px">Rename the main headings and controls. Empty fields use the default.</p><div id="labelEditor" class="label-editor"></div><button id="resetLabelsBtn" class="btn btn-ghost btn-small" style="margin-top:12px" type="button">Reset all wording</button></div></div>
       <div id="settingsData" class="settings-pane">
         <div class="settings-section"><h3>Goals</h3><div class="goal-row goal-row-narrow"><label for="dailyCardGoal">Daily card goal</label><input id="dailyCardGoal" class="input" type="number" min="1" max="1000"></div><div class="goal-row goal-row-narrow"><label for="dailyFocusGoal">Daily focus minutes</label><input id="dailyFocusGoal" class="input" type="number" min="1" max="1440"></div></div>
-        <div class="settings-section"><h3>Backup and restore</h3><p style="font-size:12px">Download all decks, progress, history, notes, themes, labels, and focus records as JSON.</p><div class="choice-grid"><button id="backupBtn" class="btn btn-ghost" type="button">Download backup</button><button id="restoreBtn" class="btn btn-ghost" type="button">Restore backup</button><input id="restoreFileInput" type="file" accept="application/json,.json" hidden></div></div>
+        <div class="settings-section"><h3>Backup and restore</h3><p id="settingsSyncStatus" class="sync-status">Saved on this device</p><p class="hint">Uploaded music and fonts are stored on this device.</p><p style="font-size:12px">Download all decks, progress, history, notes, themes, labels, and focus records as JSON.</p><div class="choice-grid"><button id="backupBtn" class="btn btn-ghost" type="button">Download backup</button><button id="restoreBtn" class="btn btn-ghost" type="button">Restore backup</button><input id="restoreFileInput" type="file" accept="application/json,.json" hidden></div></div>
       </div>
       <div class="dialog-actions"><button class="btn btn-primary" data-close-dialog type="button">Done</button></div>
     </div>
   </dialog>
 
   <dialog id="focusDialog" class="dialog-wide" aria-labelledby="focusDialogTitle">
-    <div class="dialog-body"><div class="focus-hero"><div class="eyebrow">Distraction-free time</div><h2 id="focusDialogTitle" style="margin-bottom:0">Focus</h2><div id="focusClock" class="focus-clock">25:00</div><p id="focusStatus" style="color:var(--muted);margin:0">Ready for a focus session</p></div>
+    <div class="dialog-body"><div class="focus-hero"><h2 id="focusDialogTitle" style="margin-bottom:0">Focus timer</h2><div id="focusClock" class="focus-clock">25:00</div><p id="focusStatus" style="color:var(--muted);margin:0"></p></div>
       <div class="settings-section"><div class="choice-grid"><label class="choice"><input type="radio" name="focusMode" value="pomodoro" checked><span>Pomodoro</span></label><label class="choice"><input type="radio" name="focusMode" value="stopwatch"><span>Stopwatch</span></label></div>
         <div class="split-fields" style="margin-top:14px"><div><label for="focusDuration"><strong>Focus minutes</strong></label><input id="focusDuration" class="input" type="number" min="1" max="180" value="25"></div><div><label for="breakDuration"><strong>Break minutes</strong></label><select id="breakDuration" class="select input"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></div></div>
         <div class="choice-grid" style="margin-top:14px"><button id="focusStartBtn" class="btn btn-primary" type="button">Start focus</button><button id="focusPauseBtn" class="btn btn-ghost" type="button" disabled>Pause</button><button id="focusFinishBtn" class="btn btn-ghost" type="button" disabled>Finish & save</button><button id="focusResetBtn" class="btn btn-danger" type="button">Cancel</button></div>
@@ -1063,6 +1160,8 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="liveRegion" class="sr-only" aria-live="polite"></div>
 
+  <script src="ctai-watch.js"></script>
+  <script src="flashstud-sync.js"></script>
   <script>
   (() => {
     'use strict';
@@ -1087,7 +1186,7 @@
       system:'Inter,ui-sans-serif,system-ui,sans-serif', rounded:'ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif', humanist:'Optima,Candara,"Segoe UI",sans-serif', serif:'Georgia,"Times New Roman",serif', book:'Palatino,"Book Antiqua",serif', mono:'ui-monospace,"Cascadia Code",Consolas,monospace', dyslexic:'OpenDyslexic,Arial,sans-serif'
     };
     const LABEL_TARGETS = {
-      appName:{label:'App name',selector:'.brand-name',fallback:'FlashStud'}, homeTitle:{label:'Dashboard title',selector:'#homeTitle',fallback:'Turn recall into a habit.'}, homeSubtitle:{label:'Dashboard subtitle',selector:'.hero .lede',fallback:'Focused flashcards, useful feedback, and no account required. Everything stays in this browser.'}, startQuiz:{label:'Start quiz button',selector:'#heroStudyBtn',fallback:'Start a quiz'}, importDeck:{label:'Import button',selector:'#heroImportBtn',fallback:'Import a deck'}, reveal:{label:'Reveal button',selector:'#revealBtn',fallback:'Reveal answer'}, turnBack:{label:'Turn back button',selector:'#turnBackBtn',fallback:'Turn card back'}, completeTitle:{label:'Completion heading',selector:'#summaryTitle',fallback:'Nicely done.'}
+      appName:{label:'App name',selector:'.brand-name',fallback:'FlashStud'}, homeTitle:{label:'Dashboard title',selector:'#homeTitle',fallback:'Study'}, homeSubtitle:{label:'Dashboard subtitle',selector:'.hero .lede',fallback:''}, startQuiz:{label:'Start quiz button',selector:'#heroStudyBtn',fallback:'Start a quiz'}, importDeck:{label:'Import button',selector:'#heroImportBtn',fallback:'Import a deck'}, reveal:{label:'Reveal button',selector:'#revealBtn',fallback:'Reveal answer'}, turnBack:{label:'Turn back button',selector:'#turnBackBtn',fallback:'Turn card back'}, completeTitle:{label:'Completion heading',selector:'#summaryTitle',fallback:'Quiz results'}
     };
     const DEFAULT_PREFERENCES = {
       lastDeckId: BUILTIN_DECK_ID, theme: 'paper', customAccent: '', fontScale: 100,
@@ -1110,12 +1209,16 @@
     const $ = (selector, root = document) => root.querySelector(selector);
     const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
     const views = Object.fromEntries($$('.view').map(view => [view.id.replace('View', ''), view]));
+    let storageRecoveryNote = '';
     let state = loadState();
     let activeSummary = null;
     let confirmCallback = null;
     let toastTimer = null;
     let noteCardId = null, editingCardId = null, editingDeckId = null, categoryDeckId = null, pendingSetupConfig = null, typedSaveTimer = null;
     let practicePacks = [], practiceManifest = '', practiceSaveTimer = null;
+    let pendingPracticePack = null;
+    let guidedPracticeTask = null;
+    let activeSlide = null;
 
     function hashString(value) {
       let hash = 2166136261;
@@ -1131,7 +1234,7 @@
     }
 
     function defaultState() {
-      return { version:1, libraryVersion:0, revision:0, updatedAt:null, decks:[], ratings:{}, histories:[], activeQuiz:null, pausedQuizzes:[], resumeStudyOnLoad:false, preferences:{...DEFAULT_PREFERENCES}, customColors:{}, labels:{}, notes:{}, bookmarks:{}, categoryColors:{}, practiceProgress:{}, focusSessions:[], focusActive:null, goals:{dailyCards:20,dailyFocus:25}, customFonts:[], musicLibrary:[] };
+      return { version:1, libraryVersion:0, revision:0, updatedAt:null, decks:[], ratings:{}, histories:[], activeQuiz:null, pausedQuizzes:[], resumeStudyOnLoad:false, preferences:{...DEFAULT_PREFERENCES}, customColors:{}, labels:{}, notes:{}, bookmarks:{}, categoryColors:{}, practiceProgress:{}, listeningProgress:{}, focusSessions:[], focusActive:null, goals:{dailyCards:20,dailyFocus:25}, customFonts:[], musicLibrary:[] };
     }
 
     function hydrateState(saved) {
@@ -1155,10 +1258,6 @@
       }
       return null;
     }
-
-    // Set when saved data could not be read, so startup can say so instead of
-    // silently handing the user an empty app.
-    let storageRecoveryNote = '';
 
     // The app was called Recall before, so a returning user's decks, ratings
     // and history sit under the old key. Read it once when the new key is
@@ -1208,50 +1307,28 @@
       saveState(false);
     }
 
-    // Paused quizzes each carry a full cardSnapshots array, so an uncapped list
-    // is the fastest way to fill the storage quota.
-    const MAX_PAUSED_QUIZZES = 8;
-
-    function saveState(messageOnFailure = true) {
+    function saveState(messageOnFailure = true, capture = true) {
+      if (capture) deviceSync?.capture();
       try {
         const persisted=readStoredState();
         state.revision=Math.max(state.revision||0,persisted?.revision||0)+1;
         state.updatedAt=new Date().toISOString();
-        if (state.pausedQuizzes.length > MAX_PAUSED_QUIZZES) state.pausedQuizzes = state.pausedQuizzes.slice(0, MAX_PAUSED_QUIZZES);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         return true;
       } catch (error) {
         console.warn('Could not save data', error);
-        // Out of room. Drop the bulkiest expendable data (old attempt
-        // snapshots) and try once more, because the alternative is losing
-        // every card graded since the last successful save.
-        if (trimStateForQuota() ) {
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); toast('Browser storage was full, so the oldest quiz history was trimmed.'); return true; }
-          catch (retryError) { console.warn('Still could not save after trimming', retryError); }
+        if (messageOnFailure || !deviceSync?.isAvailable()) {
+          toast('Browser storage is full. Check device sync or download a backup before closing.');
         }
-        // Always speak up here: silence means the user keeps studying and
-        // loses the lot on reload.
-        toast('Browser storage is full. Download a backup from Settings → Data before closing.');
         return false;
       }
     }
 
-    function trimStateForQuota() {
-      const before = state.histories.length + state.pausedQuizzes.length;
-      const perDeck = {};
-      state.histories = state.histories.filter(history => {
-        perDeck[history.deckId] = (perDeck[history.deckId] || 0) + 1;
-        return perDeck[history.deckId] <= 20;
-      });
-      // Older attempts keep their scores; only the heavy per-card snapshots go.
-      state.histories.forEach((history, index) => { if (index > 5) delete history.cardSnapshots; });
-      state.pausedQuizzes = state.pausedQuizzes.slice(0, 3);
-      return state.histories.length + state.pausedQuizzes.length < before || state.histories.length > 5;
-    }
-
     function adoptLatestStoredState() {
       const latest=readStoredState();
-      if(latest&&(latest.revision||0)>(state.revision||0)){state=latest;return true;}
+      if(latest&&(latest.revision||0)>(state.revision||0)){
+        state=latest;deviceSync?.resetBaseline();return true;
+      }
       return false;
     }
 
@@ -1591,6 +1668,10 @@
     function route(name, persistRoute = true) {
       const wasStudying=views.study.classList.contains('active');
       Object.entries(views).forEach(([key, view]) => view.classList.toggle('active', key === name));
+      $$('.main-nav button').forEach(button => {
+        if (button.dataset.route === name) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
       if(persistRoute){if(name==='study'&&state.activeQuiz)state.resumeStudyOnLoad=true;else if(wasStudying)state.resumeStudyOnLoad=false;saveState(false);}
       window.scrollTo(0, 0);
       const studying = name === 'study';
@@ -1669,6 +1750,7 @@
     }
 
     function setLeadingText(node, text) {
+      if (!node.childElementCount) { node.textContent = text; return; }
       const textNode=[...node.childNodes].find(child=>child.nodeType===Node.TEXT_NODE);
       if(textNode) textNode.nodeValue=text+' '; else node.prepend(document.createTextNode(text+' '));
     }
@@ -1944,10 +2026,11 @@
         unfinishedRoot.append(more);
       }
 
+      renderExamPrep();
       const grid = $('#deckGrid'); grid.textContent = '';
       if (!state.decks.length) {
         const empty = document.createElement('div'); empty.className = 'panel empty';
-        empty.innerHTML = '<h3>No decks yet</h3><p>Import a CSV, TSV, or TXT file to begin. FlashStud works with any deck and does not require private data.</p>';
+        empty.innerHTML = '<h3>No decks yet</h3><p>Import a deck or add cards by hand.</p>';
         const actions = document.createElement('div'); actions.className = 'deck-actions'; actions.style.justifyContent = 'center';
         actions.append(makeButton('Import a deck', 'btn btn-primary btn-small', () => $('#chooseFileBtn').click()));
         actions.append(makeButton('＋ New deck', 'btn btn-ghost btn-small', () => $('#newDeckBtn').click()));
@@ -1969,35 +2052,51 @@
           (lastStudied[b.deck.id] || 0) - (lastStudied[a.deck.id] || 0) || a.index - b.index)
         .map(entry => entry.deck);
       const subjectCount = new Set(state.decks.map(deck=>deck.subject||'General')).size;
-      $('#deckCount').textContent = state.decks.length ? `${subjectCount} subject${subjectCount===1?'':'s'} · ${state.decks.length} deck${state.decks.length === 1 ? '' : 's'} · ${cards.length} cards` : '';
-      let renderedSubject = null;
+      $('#deckCount').textContent = state.decks.length ? `${subjectCount} subject${subjectCount===1?'':'s'} · ${state.decks.length} deck${state.decks.length === 1 ? '' : 's'}` : '';
+      let renderedSubject = null, group;
       ordered.forEach(deck => {
         const subject = deck.subject || 'General';
         if (subject !== renderedSubject) {
-          const heading = document.createElement('div'); heading.className = 'subject-heading';
-          const title = document.createElement('h3'); title.textContent = subject;
-          heading.append(title); grid.append(heading); renderedSubject = subject;
+          group = document.createElement('section'); group.className = 'subject-group';
+          const heading = document.createElement('h3'); heading.className = 'subject-heading'; heading.textContent = subject;
+          group.append(heading); grid.append(group); renderedSubject = subject;
         }
         const rated = deck.cards.filter(card => ratingFor(card) !== 'Unrated').length;
-        const categories = categoriesFor(deck).length;
-        const card = document.createElement('article'); card.className = 'panel deck-card';
-        const top = document.createElement('div'); top.className = 'deck-card-top';
-        top.innerHTML = `<span class="deck-icon" aria-hidden="true">${deck.source === 'built-in' ? '✦' : deck.source==='created'?'＋':'↥'}</span><span class="badge">${subject}</span>`;
-        // The source file went away. The deck and its ratings are kept, so say
-        // why it is stale rather than deleting it out from under the user.
-        if (deck.sourceMissing) top.insertAdjacentHTML('beforeend', '<span class="badge badge-warn" title="The source file is no longer in the watched folder">File missing</span>');
-        const title = document.createElement('h3'); title.textContent = deck.name;
-        const meta = document.createElement('p'); meta.className = 'deck-meta'; meta.textContent = `${deck.cards.length} cards · ${categories} ${categories === 1 ? 'category' : 'categories'}`;
-        const track = document.createElement('div'); track.className = 'progress-track'; track.innerHTML = `<div class="progress-fill" style="width:${deck.cards.length ? rated / deck.cards.length * 100 : 0}%"></div>`;
+        const card = document.createElement('article'); card.className = 'deck-card';
+        const copy = document.createElement('div');
+        const title = document.createElement('h4'); title.textContent = deck.name;
+        const meta = document.createElement('p'); meta.className = 'deck-meta';
+        meta.textContent = `${deck.cards.length} ${deck.cards.length === 1 ? 'card' : 'cards'}`;
+        if (deck.sourceMissing) meta.append(' · Source file missing');
+        copy.append(title, meta);
+        const progress = document.createElement('div'); progress.className = 'deck-progress';
+        progress.textContent = `${rated} rated`;
+        const track = document.createElement('progress'); track.value = rated; track.max = Math.max(1, deck.cards.length);
+        track.setAttribute('aria-label', `Cards rated in ${deck.name}`); progress.append(track);
         const actions = document.createElement('div'); actions.className = 'deck-actions';
-        actions.append(makeButton('Study', 'btn btn-primary btn-small', () => openSetup(deck.id)));
-        const bookmarked=deck.cards.filter(card=>state.bookmarks[progressKey(card)]).map(card=>card.id);if(bookmarked.length)actions.append(makeButton(`★ ${bookmarked.length}`, 'btn btn-ghost btn-small bookmark-active',()=>startCardsQuiz(deck.id,bookmarked)));
-        actions.append(makeButton('Categories', 'btn btn-ghost btn-small', () => openCategoryManager(deck.id)));
-        actions.append(makeButton('Export', 'btn btn-ghost btn-small', () => exportDeck(deck.id)));
-        actions.append(makeButton('To Anki', 'btn btn-ghost btn-small', () => exportDeckForAnki(deck.id)));
-        actions.append(makeButton('Reset progress', 'btn btn-ghost btn-small', () => resetDeckProgress(deck.id)));
-        if (deck.source !== 'built-in' || deck.sourceMissing) actions.append(makeButton('Delete', 'btn btn-danger btn-small', () => deleteDeck(deck.id)));
-        card.append(top, title, meta, track, actions); grid.append(card);
+        const study = makeButton('Study', 'btn btn-ghost btn-small', () => openSetup(deck.id));
+        study.disabled = !deck.cards.length;
+        const menu = document.createElement('details'); menu.className = 'deck-menu';
+        const trigger = document.createElement('summary'); trigger.className = 'btn btn-ghost icon-btn';
+        trigger.textContent = '···'; trigger.setAttribute('aria-label', `Manage ${deck.name}`);
+        const menuActions = document.createElement('div'); menuActions.className = 'deck-menu-actions';
+        const addAction = (label, action, danger = false) => menuActions.append(
+          makeButton(label, `btn btn-small ${danger ? 'btn-danger' : ''}`, () => {
+            menu.open = false;
+            trigger.focus({preventScroll: true});
+            action();
+          })
+        );
+        const bookmarked = deck.cards.filter(item => state.bookmarks[progressKey(item)]).map(item => item.id);
+        if (bookmarked.length) addAction(`Study bookmarks (${bookmarked.length})`, () => startCardsQuiz(deck.id, bookmarked));
+        addAction('Categories', () => openCategoryManager(deck.id));
+        addAction('Export CSV', () => exportDeck(deck.id));
+        addAction('To Anki', () => exportDeckForAnki(deck.id));
+        addAction('Reset progress', () => resetDeckProgress(deck.id));
+        const watched = /^(root|folder):/.test(deck.sourceKey || '');
+        if (deck.sourceMissing || (deck.source !== 'built-in' && !watched)) addAction('Delete deck', () => deleteDeck(deck.id), true);
+        menu.append(trigger, menuActions); actions.append(study, menu);
+        card.append(copy, progress, actions); group.append(card);
       });
       renderDeckSelects(); renderBrowse();
     }
@@ -2092,12 +2191,10 @@
       const selectedPriorities=config?.priorities||priorities;
       priorities.forEach(priority=>priorityRoot.append(makeChoice('priority',priority,selectedPriorities.includes(priority))));
       $('#quizOrder').value = config?.order || 'original';
-      $('#quizCount').value = config?.count || Math.min(20, deck.cards.length);
+      $('#quizCount').value = config?.all === true ? '' : config?.count || '';
       const direction = config?.direction || 'forward';
       const directionInput = $(`input[name="direction"][value="${direction}"]`); if (directionInput) directionInput.checked = true;
       const answerMode=config?.answerMode||'reveal';const answerModeInput=$(`input[name="answerMode"][value="${answerMode}"]`);if(answerModeInput)answerModeInput.checked=true;
-      $$('#setupForm input').forEach(input => input.addEventListener('change', updateSetupSummary));
-      $('#quizOrder').addEventListener('change', updateSetupSummary, { once: true });
       updateSetupSummary();
     }
 
@@ -2119,11 +2216,17 @@
       const cards = filteredSetupCards();
       $('#availableCount').textContent = cards.length;
       $('#quizCount').max = Math.max(1, cards.length);
-      if (+$('#quizCount').value > cards.length && cards.length) $('#quizCount').value = cards.length;
       $('#beginQuizBtn').disabled = !cards.length;
-      $('#setupDescription').textContent = cards.length ? `Your quiz will use up to ${Math.min(+$('#quizCount').value || 1, cards.length)} matching cards.` : 'Select at least one category and rating to begin.';
+      const count = setupCount(cards.length);
+      $('#setupDescription').textContent = !cards.length ? 'Adjust your filters to include cards.' :
+        count === cards.length ? 'This quiz includes all matching cards.' : `This quiz includes ${count} cards.`;
       const categories = $$('input[name="category"]');
       $('#toggleCategories').textContent = categories.every(input => input.checked) ? 'Clear all' : 'Select all';
+    }
+
+    function setupCount(available) {
+      const requested = $('#quizCount').valueAsNumber;
+      return Number.isFinite(requested) ? Math.min(Math.max(1, Math.floor(requested)), available) : available;
     }
 
     function weightedSample(cards, count) {
@@ -2150,7 +2253,8 @@
 
     function startQuizFromSetup() {
       const deck = getDeck($('#setupDeck').value), available = filteredSetupCards();
-      const count = Math.max(1, Math.min(+$('#quizCount').value || 1, available.length));
+      const count = setupCount(available.length);
+      if (!deck || !count) return;
       const order = $('#quizOrder').value;
       const categories = selectedValues('category'), ratings = selectedValues('rating'), priorities=selectedValues('priority');
       const direction = $('input[name="direction"]:checked').value;
@@ -2159,7 +2263,7 @@
       if(state.activeQuiz)pauseActiveQuiz();
       state.activeQuiz = {
         id: `quiz-${Date.now()}`, deckId: deck.id, deckName:deck.name, cardIds: selected.map(card => card.id), cardSnapshots:selected.map(snapshotCard), index: 0, revealed: false, results: {}, draftAnswer:'', startedAt: new Date().toISOString(), updatedAt:new Date().toISOString(),
-        config: { categories, ratings, priorities, count, order, direction, answerMode }
+        config: { categories, ratings, priorities, count, all: $('#quizCount').value === '', order, direction, answerMode }
       };
       state.resumeStudyOnLoad=true;
       saveState(); route('study');
@@ -2239,11 +2343,6 @@
       const history = { ...quiz, completedAt: new Date().toISOString(), cardSnapshots:(quiz.cardSnapshots?.length?quiz.cardSnapshots:quiz.cardIds.map(id=>deck?.cards.find(card=>card.id===id)).filter(Boolean).map(snapshotCard)) };
       delete history.index; delete history.revealed;
       state.histories.unshift(history);
-      const sameDeck = state.histories.filter(item => item.deckId === quiz.deckId);
-      if (sameDeck.length > 100) {
-        const excess = new Set(sameDeck.slice(100).map(item => item.id));
-        state.histories = state.histories.filter(item => !excess.has(item.id));
-      }
       activeSummary = history; state.activeQuiz = null;state.resumeStudyOnLoad=false; saveState(); document.title = `${state.labels.appName||'FlashStud'}: Local Flashcards`; route('summary');
     }
 
@@ -2416,22 +2515,299 @@
 
     function practiceKey(pack, task) { return `${pack.id}:${task.id}`; }
 
+    function openPracticePack(pack, task = null) {
+      pendingPracticePack = pack;
+      guidedPracticeTask = task ? {packId: pack.id, taskId: task.id, focus: true} : null;
+      if (task) {
+        const progress = state.practiceProgress[practiceKey(pack, task)];
+        if (progress?.rating) progress.solutionShown = false;
+      }
+      route('practice');
+    }
+
+    function nextWrittenTask(pack, skipId) {
+      const rating = task => state.practiceProgress[practiceKey(pack, task)]?.rating;
+      const candidates = pack.tasks.filter(task => task.id !== skipId);
+      return candidates.find(task => !rating(task)) ||
+        candidates.find(task => ['Again', 'Hard'].includes(rating(task)));
+    }
+
+    function renderSlide() {
+      const {visuals, index} = activeSlide;
+      const visual = visuals[index];
+      $('#listenSlideCaption').textContent = `${index + 1} of ${visuals.length} · ${visual.caption}`;
+      const image = $('#listenSlideImage');
+      image.alt = visual.caption;
+      image.src = visual.src;
+      $('#listenSlidePrev').disabled = index === 0;
+      $('#listenSlideNext').disabled = index === visuals.length - 1;
+      setSlideZoom(false);
+    }
+
+    function setSlideZoom(zoomed) {
+      const stage = $('#listenSlideStage');
+      stage.classList.toggle('is-zoomed', zoomed);
+      stage.scrollTo(0, 0);
+      const button = $('#listenSlideZoom');
+      button.textContent = zoomed ? 'Zoom out' : 'Zoom in';
+      button.setAttribute('aria-pressed', String(zoomed));
+    }
+
+    function updateSlideAudio(player) {
+      if (activeSlide?.player === player) {
+        $('#listenSlideAudio').textContent = player.paused ? 'Play audio' : 'Pause audio';
+      }
+    }
+
+    function moveSlide(direction) {
+      if (!activeSlide) return;
+      const next = activeSlide.index + direction;
+      if (next < 0 || next >= activeSlide.visuals.length) return;
+      activeSlide.index = next;
+      renderSlide();
+    }
+
+    function renderListening(episodes) {
+      const library = document.createElement('details');
+      library.className = 'listen-library';
+      const heading = document.createElement('summary');
+      library.append(heading);
+      function updateHeading() {
+        const finished = episodes.filter(episode => state.listeningProgress[episode.src]?.finished).length;
+        heading.textContent = `Listen with slides · ${finished} of ${episodes.length} finished`;
+      }
+      updateHeading();
+
+      const groups = new Map();
+      for (const series of ['Full course', 'Exam examples', 'Quick recaps']) {
+        if (!episodes.some(episode => episode.series === series)) continue;
+        const group = document.createElement('section');
+        group.className = 'listen-series';
+        const label = document.createElement('h4');
+        label.textContent = series;
+        group.append(label);
+        library.append(group);
+        groups.set(series, group);
+      }
+
+      for (const episode of episodes) {
+        const entry = document.createElement('article');
+        entry.className = 'listen-episode';
+        const title = document.createElement('h4');
+        title.textContent = episode.title;
+        const status = document.createElement('p');
+        status.className = 'practice-status';
+        const player = document.createElement('audio');
+        player.controls = true;
+        player.preload = 'none';
+        player.src = episode.src;
+        player.setAttribute('aria-label', episode.title);
+        const progress = () => state.listeningProgress[episode.src] || {};
+        function updateStatus() {
+          const current = progress();
+          status.textContent = current.finished ? 'Finished' : current.seconds > 0
+            ? `Continue at ${Math.floor(current.seconds / 60)}:${String(current.seconds % 60).padStart(2, '0')}`
+            : '';
+        }
+        function remember() {
+          if (!Number.isFinite(player.duration)) return;
+          const seconds = player.ended ? 0 : Math.floor(player.currentTime);
+          const finished = player.ended || !!progress().finished;
+          if (progress().seconds !== seconds || !!progress().finished !== finished) {
+            state.listeningProgress[episode.src] = {seconds, finished};
+            saveState(false);
+          }
+          updateStatus();
+          updateHeading();
+        }
+        updateStatus();
+        player.addEventListener('loadedmetadata', () => {
+          const seconds = progress().seconds || 0;
+          if (seconds < player.duration) player.currentTime = seconds;
+        }, {once:true});
+        player.addEventListener('play', () => {
+          updateSlideAudio(player);
+          for (const other of library.querySelectorAll('audio')) {
+            if (other !== player) other.pause();
+          }
+        });
+        player.addEventListener('timeupdate', () => {
+          if (Math.abs(player.currentTime - (progress().seconds || 0)) >= 8) remember();
+        });
+        for (const event of ['pause', 'ended']) {
+          player.addEventListener(event, () => {
+            remember();
+            updateSlideAudio(player);
+          });
+        }
+        player.addEventListener('error', () => { status.textContent = 'Audio could not load. The transcript is available below.'; });
+
+        const transcript = document.createElement('details');
+        transcript.className = 'listen-transcript';
+        const toggle = document.createElement('summary');
+        toggle.textContent = 'Read transcript';
+        transcript.append(toggle);
+        for (const [speaker, text] of episode.turns) {
+          const paragraph = document.createElement('p');
+          const role = document.createElement('strong');
+          role.textContent = speaker;
+          paragraph.append(role, `. ${text}`);
+          transcript.append(paragraph);
+        }
+        entry.append(title, player, status);
+        if (episode.visuals?.length) {
+          const slides = document.createElement('details');
+          slides.className = 'listen-slides';
+          const slidesToggle = document.createElement('summary');
+          slidesToggle.textContent = `Slides and graphs (${episode.visuals.length})`;
+          const figures = document.createElement('div');
+          figures.className = 'listen-slides-grid';
+          for (const [index, visual] of episode.visuals.entries()) {
+            const figure = document.createElement('figure');
+            const thumbnail = document.createElement('button');
+            thumbnail.type = 'button';
+            thumbnail.className = 'listen-slide-thumb';
+            thumbnail.setAttribute('aria-label', `Open slide · ${visual.caption}`);
+            thumbnail.addEventListener('click', () => {
+              activeSlide = {visuals: episode.visuals, index, player};
+              renderSlide();
+              updateSlideAudio(player);
+              $('#listenSlideDialog').showModal();
+            });
+            const img = document.createElement('img');
+            img.src = visual.src;
+            img.alt = visual.caption;
+            img.loading = 'lazy';
+            const caption = document.createElement('figcaption');
+            caption.textContent = visual.caption;
+            thumbnail.append(img);
+            figure.append(thumbnail, caption);
+            figures.append(figure);
+          }
+          slides.append(slidesToggle, figures);
+          entry.append(slides);
+        }
+        entry.append(transcript);
+        (groups.get(episode.series) || library).append(entry);
+      }
+      return library;
+    }
+
+    function renderStudyPath(pack, decks) {
+      const path = document.createElement('section');
+      const title = document.createElement('h3');
+      title.textContent = `${pack.dashboardShortcut.label} study path`;
+      const steps = document.createElement('div');
+      steps.className = 'exam-path';
+      path.append(title);
+      if (pack.presentation && ctaiWatch) {
+        const launch = document.createElement('div');
+        launch.className = 'ctai-watch-launch';
+        launch.append(makeButton('Watch CTAI', 'btn btn-primary', ctaiWatch.open));
+        path.append(launch);
+      }
+      if (pack.listening?.length) path.append(renderListening(pack.listening));
+      path.append(steps);
+
+      const studied = decks.flatMap(deck => deck.cards);
+      const solid = rating => rating === 'Good' || rating === 'Easy';
+      const cardScore = card => ({Again: 0, Hard: 1, Unrated: 2, Good: 3, Easy: 4})[ratingFor(card)] ?? 2;
+      const readyCards = studied.filter(card => solid(ratingFor(card))).length;
+      const lastDeck = state.histories[0]?.deckId;
+      const eligibleDecks = decks.filter(deck => deck.cards.some(card => cardScore(card) < 3));
+      const recallDeck = eligibleDecks.find(deck => deck.id !== lastDeck) || eligibleDecks[0] || decks[0];
+      const recallCards = recallDeck?.cards.slice().sort((a, b) =>
+        cardScore(a) - cardScore(b) || Number(b.priority === 'core') - Number(a.priority === 'core')).slice(0, 5);
+
+      function addStep(label, status, value, total, button, onClick) {
+        const step = document.createElement('article');
+        step.className = 'exam-step';
+        const heading = document.createElement('h3');
+        heading.textContent = label;
+        const description = document.createElement('p');
+        description.className = 'practice-status';
+        description.textContent = status;
+        step.append(heading, description);
+        if (total) {
+          const progress = document.createElement('progress');
+          progress.value = value;
+          progress.max = total;
+          progress.setAttribute('aria-label', label);
+          step.append(progress);
+        }
+        step.append(makeButton(button, 'btn btn-ghost btn-small', onClick));
+        steps.append(step);
+      }
+
+      if (recallDeck) addStep('Quick recall', `${readyCards} of ${studied.length} cards rated Good or Easy`,
+        readyCards, studied.length, `Start ${recallCards.length} cards`,
+        () => startCardsQuiz(recallDeck.id, recallCards.map(card => card.id)));
+
+      const rating = task => state.practiceProgress[practiceKey(pack, task)]?.rating;
+      const checked = pack.tasks.filter(rating).length;
+      const readyAnswers = pack.tasks.filter(task => solid(rating(task))).length;
+      const next = nextWrittenTask(pack);
+      addStep('Write an answer', `${checked} of ${pack.tasks.length} checked · ${readyAnswers} rated Good or Easy`,
+        readyAnswers, pack.tasks.length, next ? 'Go to next question' : 'Review answers',
+        () => openPracticePack(pack, next));
+      addStep('Exam practice', 'Use the full set for a timed run.', 0, 0,
+        `Open ${pack.tasks.length}-question mock`, () => openPracticePack(pack));
+      return path;
+    }
+
+    function renderExamPrep() {
+      const actions = $('#examPrepActions');
+      const paths = $('#examPaths');
+      actions.textContent = '';
+      paths.textContent = '';
+      const packs = practicePacks.filter(pack => pack.dashboardShortcut?.label)
+        .sort((a, b) => (a.dashboardShortcut.order || 0) - (b.dashboardShortcut.order || 0));
+      for (const pack of packs) {
+        const shortcut = pack.dashboardShortcut;
+        const decks = state.decks.filter(deck => deck.subject === pack.subject && deck.cards.length);
+        if (shortcut.mode === 'guided') {
+          paths.append(renderStudyPath(pack, decks));
+          continue;
+        }
+        if (shortcut.mode === 'cards' && !decks.length) continue;
+        const style = actions.childElementCount ? 'btn btn-ghost' : 'btn btn-primary';
+        actions.append(makeButton(shortcut.label, style, () => {
+          if (shortcut.mode === 'cards') {
+            openSetup(decks.find(deck => deck.id === state.preferences.lastDeckId)?.id || decks[0].id);
+          } else {
+            openPracticePack(pack);
+          }
+        }));
+      }
+      $('#examPrep').hidden = !actions.childElementCount && !paths.childElementCount;
+    }
+
     function renderPractice() {
       const subjectSelect=$('#practiceSubject'),packSelect=$('#practicePack');
       const subjects=[...new Set(practicePacks.map(pack=>pack.subject||'General'))].sort((a,b)=>a.localeCompare(b));
-      const previousSubject=subjectSelect.value;
+      const previousSubject=pendingPracticePack?.subject||subjectSelect.value;
       subjectSelect.textContent='';subjects.forEach(subject=>{const option=document.createElement('option');option.value=subject;option.textContent=subject;subjectSelect.append(option);});
       if(subjects.includes(previousSubject))subjectSelect.value=previousSubject;
       const subject=subjectSelect.value||subjects[0]||'';
       const packs=practicePacks.filter(pack=>(pack.subject||'General')===subject).sort((a,b)=>String(a.title).localeCompare(String(b.title)));
-      const previousPack=packSelect.value;packSelect.textContent='';packs.forEach(pack=>{const option=document.createElement('option');option.value=pack.id;option.textContent=pack.title;packSelect.append(option);});
+      const previousPack=pendingPracticePack?.id||packSelect.value;
+      pendingPracticePack=null;
+      packSelect.textContent='';packs.forEach(pack=>{const option=document.createElement('option');option.value=pack.id;option.textContent=pack.title;packSelect.append(option);});
       if(packs.some(pack=>pack.id===previousPack))packSelect.value=previousPack;
       const pack=packs.find(item=>item.id===packSelect.value)||packs[0];
+      if (guidedPracticeTask?.packId !== pack?.id) guidedPracticeTask = null;
       $('#practiceEmpty').hidden=!!pack;$('#practiceTasks').textContent='';
-      if(!pack){$('#practicePackMeta').textContent='Add .practice.json files under practice/<subject>/.';return;}
+      const instructions = guidedPracticeTask
+        ? 'Write from memory, reveal the marking points, and rate your answer.'
+        : pack?.description;
+      $('#practiceInstructions').textContent=instructions||'';
+      $('#practiceInstructions').hidden=!instructions;
+      if(!pack){$('#practicePackMeta').textContent='No exercise sets loaded.';return;}
       const completed=(pack.tasks||[]).filter(task=>state.practiceProgress[practiceKey(pack,task)]?.rating).length;
-      $('#practicePackMeta').textContent=`${completed} of ${pack.tasks.length} checked · ${pack.estimatedMinutes||'n/a'} minutes · ${pack.source||'course practice'}`;
+      $('#practicePackMeta').textContent=`${completed} of ${pack.tasks.length} checked`+
+        (pack.estimatedMinutes ? ` · ${pack.estimatedMinutes} minutes` : '');
       pack.tasks.forEach((task,index)=>{
+        if (guidedPracticeTask && task.id !== guidedPracticeTask.taskId) return;
         const key=practiceKey(pack,task),progress=state.practiceProgress[key]||{};
         const card=document.createElement('article');card.className='panel practice-card';
         const status=document.createElement('div');status.className='practice-status';status.textContent=`Task ${index+1} of ${pack.tasks.length}${progress.rating?` · ${progress.rating}`:''}`;
@@ -2440,6 +2816,7 @@
         card.append(status,title,prompt);
         if(task.starter){const starter=document.createElement('pre');starter.className='practice-hint';starter.textContent=task.starter;card.append(starter);}
         const answer=document.createElement('textarea');answer.className='input practice-answer';answer.placeholder='Write your reasoning, code, and interpretation here…';answer.value=progress.draft||'';
+        answer.setAttribute('aria-label', `Your answer to ${title.textContent}`);
         answer.addEventListener('input',()=>{const item=state.practiceProgress[key]||{};item.draft=answer.value;item.updatedAt=new Date().toISOString();state.practiceProgress[key]=item;clearTimeout(practiceSaveTimer);practiceSaveTimer=setTimeout(()=>saveState(false),250);});
         card.append(answer);
         const actions=document.createElement('div');actions.className='practice-actions';
@@ -2448,7 +2825,22 @@
         card.append(actions);
         if(progress.hintShown&&task.hint){const hint=document.createElement('div');hint.className='practice-hint';hint.textContent=`Hint\n${task.hint}`;card.append(hint);}
         if(progress.solutionShown){const solution=document.createElement('div');solution.className='practice-solution';solution.textContent=`Solution\n${task.solution}`;card.append(solution);const grade=document.createElement('div');grade.className='practice-grade';['Again','Hard','Good','Easy'].forEach(rating=>grade.append(makeButton(rating,`btn ${progress.rating===rating?'btn-primary':'btn-ghost'} btn-small`,()=>{const item=state.practiceProgress[key]||{};item.rating=rating;item.checkedAt=new Date().toISOString();state.practiceProgress[key]=item;saveState(false);renderPractice();})));card.append(grade);}
+        if (guidedPracticeTask) {
+          const next = nextWrittenTask(pack, task.id);
+          const navigation = document.createElement('div');
+          navigation.className = 'practice-actions';
+          if (progress.rating && next) {
+            navigation.append(makeButton('Next question', 'btn btn-primary btn-small', () => openPracticePack(pack, next)));
+          }
+          navigation.append(makeButton('See full mock', 'btn btn-ghost btn-small', () => openPracticePack(pack)));
+          card.append(navigation);
+        }
         $('#practiceTasks').append(card);
+        if (guidedPracticeTask?.focus) {
+          guidedPracticeTask.focus = false;
+          title.tabIndex = -1;
+          requestAnimationFrame(() => title.focus());
+        }
       });
     }
 
@@ -2460,6 +2852,7 @@
         const response=await fetch('/api/practice',{cache:'no-store'});if(!response.ok)return;
         const payload=await response.json();practicePacks=Array.isArray(payload.packs)?payload.packs.filter(pack=>pack&&pack.id&&pack.title&&Array.isArray(pack.tasks)):[];practiceManifest=payload.manifestHash;
         if(views.practice.classList.contains('active'))renderPractice();
+        if(views.home.classList.contains('active'))renderExamPrep();
       }catch(error){console.warn('Practice sync failed',error);}
     }
 
@@ -2523,7 +2916,7 @@
 
     function deleteDeck(deckId) {
       const deck = getDeck(deckId); if (!deck || deck.source === 'built-in') return;
-      askConfirm('Delete imported deck?', `This permanently removes “${deck.name}”, its ratings, and its quiz history from this browser.`, 'Delete deck', () => {
+      askConfirm('Delete imported deck?', `This permanently deletes “${deck.name}” and its quiz history, including on synced devices.`, 'Delete deck', () => {
         state.decks = state.decks.filter(item => item.id !== deckId); state.histories = state.histories.filter(history => history.deckId !== deckId);
         if (state.activeQuiz?.deckId === deckId){state.activeQuiz=null;state.resumeStudyOnLoad=false;}state.pausedQuizzes=state.pausedQuizzes.filter(quiz=>quiz.deckId!==deckId); state.preferences.lastDeckId = state.decks[0]?.id; saveState(); renderHome(); toast('Imported deck deleted.');
       });
@@ -2540,6 +2933,16 @@
         // keyboard while sitting under the fade. Bring it into view.
         button.scrollIntoView({inline:'nearest',block:'nearest'});}));
       $$('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+      $('#listenSlidePrev').addEventListener('click', () => moveSlide(-1));
+      $('#listenSlideNext').addEventListener('click', () => moveSlide(1));
+      $('#listenSlideZoom').addEventListener('click', () => setSlideZoom(!$('#listenSlideStage').classList.contains('is-zoomed')));
+      $('#listenSlideAudio').addEventListener('click', async () => {
+        const player = activeSlide?.player;
+        if (!player) return;
+        if (!player.paused) { player.pause(); return; }
+        try { await player.play(); } catch { toast('Audio could not start.'); }
+      });
+      $('#listenSlideDialog').addEventListener('close', () => { activeSlide = null; });
       $('#confirmAction').addEventListener('click', () => { $('#confirmDialog').close(); const action = confirmCallback; confirmCallback = null; action?.(); });
       $('#heroStudyBtn').addEventListener('click', () => openSetup(state.preferences.lastDeckId || state.decks[0]?.id));
       $('#heroImportBtn').addEventListener('click', () => { $('#importSection').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#chooseFileBtn').focus(), 350); });
@@ -2592,8 +2995,8 @@
       $('#newDeckBtn').addEventListener('click',createDeck);$('#newCardBtn').addEventListener('click',openNewCard);
       $('#setupDeck').addEventListener('change', () => buildSetupChoices());
       $('#setupForm').addEventListener('submit', event => { event.preventDefault(); if (!$('#beginQuizBtn').disabled) startQuizFromSetup(); });
+      $('#setupForm').addEventListener('change', updateSetupSummary);
       $('#quizCount').addEventListener('input', updateSetupSummary);
-      $('#quizOrder').addEventListener('change', updateSetupSummary);
       $('#toggleCategories').addEventListener('click', () => { const inputs = $$('input[name="category"]'); const next = !inputs.every(input => input.checked); inputs.forEach(input => input.checked = next); updateSetupSummary(); });
       $('#beginQuizBtn').addEventListener('click', startQuizFromSetup);
       $('#exitStudyBtn').addEventListener('click', () => { if(state.activeQuiz){state.activeQuiz.draftAnswer=$('#typedAnswerInput').value;state.activeQuiz.updatedAt=new Date().toISOString();}state.resumeStudyOnLoad=false;saveState(); document.title = `${state.labels.appName||'FlashStud'}: Local Flashcards`; route('home'); toast('Quiz saved.'); });
@@ -2621,6 +3024,12 @@
       $('#deleteCardBtn').addEventListener('click',deleteEditingCard);
       $$('#gradeActions [data-grade]').forEach(button => button.addEventListener('click', () => gradeCard(button.dataset.grade)));
       document.addEventListener('keydown', event => {
+        const deckMenu = $('.deck-menu[open]');
+        if (deckMenu && event.key === 'Escape') {
+          deckMenu.open = false;
+          deckMenu.querySelector('summary').focus();
+          return;
+        }
         if (!views.study.classList.contains('active') || event.ctrlKey || event.metaKey || event.altKey) return;
         // A modal is in front of the card: Space belongs to its buttons, and
         // 1-4 must not grade a card the user cannot see.
@@ -2629,11 +3038,32 @@
         if (event.code === 'Space') { event.preventDefault(); flipCard(); }
         if (state.activeQuiz?.revealed && ['1','2','3','4'].includes(event.key)) gradeCard(['Again','Hard','Good','Easy'][+event.key - 1]);
       });
+      document.addEventListener('click', event => {
+        const currentMenu = event.target.closest('.deck-menu');
+        $$('.deck-menu[open]').forEach(menu => { if (menu !== currentMenu) menu.open = false; });
+      });
       matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(state.preferences.colorMode==='system')applyAppearance();});
       window.addEventListener('storage',event=>{
-        if(event.key!==STORAGE_KEY||!event.newValue)return;try{const incoming=hydrateState(JSON.parse(event.newValue));if(!incoming||(incoming.revision||0)<=(state.revision||0))return;state=incoming;applyAppearance();renderFocus();if(views.study.classList.contains('active')){if(state.activeQuiz)renderStudy();else route('home',false);}else if(views.home.classList.contains('active'))renderHome();else if(views.history.classList.contains('active'))renderHistory();}catch(error){console.warn('Could not adopt state from another tab',error);}
+        if (event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+          const incoming = hydrateState(JSON.parse(event.newValue));
+          if (!incoming || (incoming.revision || 0) <= (state.revision || 0)) return;
+          deviceSync?.capture();
+          adoptDeviceState(incoming);
+          deviceSync?.resetBaseline();
+        } catch (error) { console.warn('Could not adopt state from another tab', error); }
       });
-      window.addEventListener('pagehide',()=>{if(state.activeQuiz&&views.study.classList.contains('active')){state.activeQuiz.draftAnswer=$('#typedAnswerInput').value;state.activeQuiz.updatedAt=new Date().toISOString();state.resumeStudyOnLoad=true;saveState(false);}});
+      window.addEventListener('pagehide',()=>{
+        if(views.practice.classList.contains('active')){
+          clearTimeout(practiceSaveTimer);
+          saveState(false);
+        }
+        if(state.activeQuiz&&views.study.classList.contains('active')){
+          state.activeQuiz.draftAnswer=$('#typedAnswerInput').value;
+          state.resumeStudyOnLoad=true;
+          saveState(false);
+        }
+      });
       if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('play',()=>music.play());navigator.mediaSession.setActionHandler('pause',()=>music.pause());navigator.mediaSession.setActionHandler('nexttrack',()=>music.nextTrack());}catch(_) {}}
     }
 
@@ -2694,16 +3124,87 @@
       catch (error) { console.warn('FlashStud: first render failed', error); try { route('home', false); } catch (_) { showRecoveryPanel(error, 'drawing the dashboard'); return; } }
       stage('loading fonts', loadCustomFonts);
       stage('restoring folder sync', restoreFolderSync);
-      stage('checking for deck files', pollDeckServer);
+      stage('checking for deck files', () => {
+        if (deviceSync) {
+          deviceSyncReady = deviceSync.start();
+          deviceSyncReady.finally(pollDeckServer);
+        }
+        else pollDeckServer();
+      });
       stage('checking for practical files', pollPracticeServer);
       setInterval(pollDeckServer, 3000);
       setInterval(pollPracticeServer, 3000);
       // Only tick when there is actually a clock to move.
-      setInterval(() => { if (state.focusActive || $('#focusDialog').open) renderFocus(); }, 1000);
+      setInterval(() => {
+        if (pendingDeviceRender) renderDeviceChanges();
+        if (state.focusActive || $('#focusDialog').open) renderFocus();
+      }, 1000);
       if (storageRecoveryNote) toast(storageRecoveryNote);
     }
 
+    let pendingDeviceRender = null, deviceSyncReady;
+    function adoptDeviceState(incoming) {
+      const previous = state;
+      state = incoming;
+      pendingDeviceRender ||= previous;
+      queueMicrotask(() => { if (pendingDeviceRender) renderDeviceChanges(); });
+    }
+
+    function renderDeviceChanges() {
+      const previous = pendingDeviceRender;
+      if (views.study.classList.contains('active') && state.activeQuiz?.id !== previous.activeQuiz?.id) {
+        route('home', false);
+      }
+      if ($('dialog[open]:not(#focusDialog), .deck-menu[open], #browseList details[open]')) return;
+      if (document.activeElement?.matches('.practice-answer')) return;
+      if ($$('.listen-episode audio').some(player => !player.paused)) return;
+      pendingDeviceRender = null;
+      const changed = (...fields) => fields.some(field => JSON.stringify(previous[field]) !== JSON.stringify(state[field]));
+      if (changed('preferences', 'customColors', 'labels', 'goals')) {
+        applyAppearance();
+        music.setVolume(state.preferences.musicVolume);
+        updateMusicUI();
+      }
+      if (changed('focusActive', 'focusSessions', 'goals')) renderFocus();
+      if (views.study.classList.contains('active')) {
+        if (changed('activeQuiz', 'notes', 'bookmarks', 'categoryColors')) renderStudy();
+      } else if (views.home.classList.contains('active')) {
+        if (changed('decks', 'ratings', 'notes', 'bookmarks', 'histories', 'activeQuiz', 'pausedQuizzes',
+          'practiceProgress', 'listeningProgress', 'focusSessions')) renderHome();
+      } else if (views.practice.classList.contains('active') && changed('practiceProgress')) renderPractice();
+      else if (views.history.classList.contains('active') && changed('histories', 'decks')) renderHistory();
+      else if (views.setup.classList.contains('active') && changed('ratings', 'decks')) updateSetupSummary();
+    }
+
+    const deviceSync = window.createFlashStudSync?.({
+      storageKey: STORAGE_KEY,
+      defaults: defaultState(),
+      getState: () => state,
+      isStudying: () => views.study.classList.contains('active'),
+      receive: incoming => { adoptDeviceState(incoming); saveState(false, false); },
+      status: text => ['#deviceSyncStatus', '#settingsSyncStatus'].forEach(selector => {
+        const node = $(selector);
+        if (node.textContent !== text) node.textContent = text;
+      }),
+    });
+
+    const ctaiWatch = window.createCtaiWatch?.({
+      readProgress: () => state.ctaiWatch || {},
+      writeProgress: progress => { state.ctaiWatch = progress; saveState(false); },
+      openMock: () => {
+        const pack = practicePacks.find(item => item.presentation);
+        if (pack) openPracticePack(pack);
+      },
+      reportError: toast,
+      beforePlay: () => {
+        if (music.playing) music.pause();
+        document.querySelectorAll('.listen-episode audio').forEach(player => player.pause());
+      },
+    });
     boot();
+    if (new URLSearchParams(location.search).get('watch') === 'ctai') {
+      Promise.resolve(deviceSyncReady).then(() => ctaiWatch?.open());
+    }
   })();
   </script>
 </body>

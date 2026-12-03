@@ -1,3 +1,4 @@
+# Items to fill: 0
 """Serve FlashStud against the public sample content, in a throwaway folder.
 
 The browser tests and the README screenshots both need a running app with
@@ -20,7 +21,8 @@ sys.path.insert(0, str(ROOT))
 import flashstud_server as server  # noqa: E402
 
 APP_FILES = ["index.html", "manifest.json", "icon-180.png", "icon-192.png",
-             "icon-512.png", "icon-512-maskable.png"]
+             "icon-512.png", "icon-512-maskable.png", "ctai-watch.css", "ctai-watch.js",
+             "flashstud-sync.js"]
 
 
 def build_demo_tree() -> Path:
@@ -36,12 +38,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8766)
+    parser.add_argument("--sync-file", type=Path)
     args = parser.parse_args()
 
     root = build_demo_tree()
     server.APP_DIR = root
     server.DECK_DIR = root / "decks"
     server.PRACTICE_DIR = root / "practice"
+    server.SYNC_FILE = args.sync_file
 
     httpd = ThreadingHTTPServer((args.host, args.port), server.FlashStudHandler)
     print(f"FlashStud demo is running at http://{args.host}:{httpd.server_address[1]}/index.html", flush=True)

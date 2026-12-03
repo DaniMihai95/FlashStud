@@ -1,3 +1,4 @@
+# Items to fill: 0
 """Tests for the FlashStud sync server.
 
 The server module resolves its deck and practice folders at import time from
@@ -191,6 +192,31 @@ class HttpTests(TempTreeTestCase):
         response, body = self.get("/index.html")
         self.assertEqual(response.status, 200)
         self.assertIn(b"FlashStud", body)
+
+    def test_device_sync_seeds_existing_data_and_keeps_deletions_on_retry(self):
+        private_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(private_dir.cleanup)
+        self.addCleanup(setattr, server, "SYNC_FILE", server.SYNC_FILE)
+        server.SYNC_FILE = Path(private_dir.name) / "shared.json"
+
+        def post(client, changes):
+            batch = json.dumps({"client": client, "changes": changes}).encode()
+            request = urllib.request.Request(self.base + "/api/sync", data=batch,
+                                             headers={"Content-Type": "application/json", "Origin": self.base})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return json.load(response)
+
+        first = "a" * 24
+        second = "b" * 24
+        saved = [[1, "notes", "one", "Original note", True]]
+        self.assertEqual(post(first, saved)["records"]["notes"]["one"], "Original note")
+        deletion = post(second, [[1, "notes", "one", None, False]])
+        self.assertEqual(post(first, saved)["revision"], deletion["revision"])
+        merged = post("c" * 24, [[1, "notes", "one", "Stale", True],
+                                 [2, "notes", "two", "Other note", True]])
+        self.assertEqual(merged["records"]["notes"], {"one": None, "two": "Other note"})
+        response, body = self.get("/api/sync?since=%d" % merged["revision"])
+        self.assertEqual((response.status, body), (204, b""))
 
     def test_missing_file_is_a_404(self):
         with self.assertRaises(urllib.error.HTTPError) as caught:

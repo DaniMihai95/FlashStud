@@ -1,3 +1,4 @@
+# Items to fill: 0
 """Guards on what FlashStud publishes and how it is branded.
 
 These tests read the list of files git actually tracks, so a private file that
@@ -162,7 +163,7 @@ class BrandingTests(unittest.TestCase):
 
     def test_dialogs_and_fallbacks_use_the_app_name(self):
         self.assertIn("How FlashStud works", self.html)
-        self.assertIn("Make FlashStud yours", self.html)
+        self.assertIn("FlashStud settings", self.html)
         self.assertIn("selector:'.brand-name',fallback:'FlashStud'", self.html)
 
     def test_the_old_name_survives_only_where_it_protects_saved_data(self):

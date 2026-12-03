@@ -1,0 +1,175 @@
+#ctaiWatch {
+  --watch-paper: #faf8f3;
+  --watch-ink: #1d2434;
+  --watch-accent: #dce5fc;
+  --watch-border: #353f53;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #f3f5fa;
+  background: #101623;
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+  text-align: left;
+}
+#ctaiWatch[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#ctaiWatch [hidden] { display: none !important; }
+#ctaiWatch button, #ctaiWatch select {
+  min-height: 46px;
+  padding: .5rem .85rem;
+  color: #f3f5fa;
+  background: #212a3b;
+  border: 1px solid #47536d;
+  border-radius: .55rem;
+  font: inherit;
+  font-weight: 650;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#ctaiWatch button:hover, #ctaiWatch button[aria-current="true"] { background: #37476b; }
+#ctaiWatch button:disabled { opacity: .46; cursor: default; }
+#ctaiWatch :focus-visible { outline: 3px solid #96bcff; outline-offset: 3px; }
+#ctaiWatch h2, #ctaiWatch h3, #ctaiWatch p { margin: 0; color: inherit; }
+.ctai-watch-header, .ctai-watch-footer {
+  display: grid;
+  padding: .65rem max(1rem, env(safe-area-inset-right)) .65rem max(1rem, env(safe-area-inset-left));
+  gap: .45rem;
+  background: #151d2b;
+}
+.ctai-watch-header {
+  padding-top: max(.65rem, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--watch-border);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+#ctaiWatchTitle { font-size: 1.05rem; line-height: 1.3; letter-spacing: 0; }
+#ctaiWatchChapter, #ctaiWatchClock { color: #c6d2e7; font-size: .85rem; }
+.ctai-watch-tools, .ctai-watch-controls { display: flex; align-items: center; gap: .55rem; }
+.ctai-watch-main { min-height: 0; display: flex; position: relative; }
+.ctai-watch-stage {
+  min-width: 0;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(.55rem, 3vw, 2.45rem);
+  display: flex;
+}
+.ctai-slide {
+  width: min(100%, 1120px);
+  margin: auto;
+  min-height: min(100%, 520px);
+  padding: clamp(1.05rem, 4vw, 3.25rem);
+  border-radius: .85rem;
+  border-top: 6px solid #6684cc;
+  background: var(--watch-paper);
+  color: var(--watch-ink);
+  overflow-wrap: anywhere;
+}
+#ctaiWatchSlideTitle {
+  font-size: clamp(1.65rem, 4.7vw, 3.5rem);
+  max-width: 27ch;
+  line-height: 1.06;
+  letter-spacing: -.045em;
+  font-weight: 740;
+}
+.ctai-slide-body { display: grid; gap: clamp(.65rem, 2vw, 1.25rem); margin-top: clamp(.85rem, 2.8vw, 2rem); }
+.ctai-steps { display: grid; gap: .55rem; padding: 0; margin: 0; list-style: none; }
+.ctai-steps li {
+  min-width: 0;
+  padding: .65rem .85rem;
+  border-radius: .4rem;
+  border-left: 4px solid #9faec8;
+  background: #eaeef6;
+}
+.ctai-steps li.ctai-current { background: var(--watch-accent); border-color: #3b5ea9; }
+.ctai-steps strong { display: block; font-size: clamp(.96rem, 2.1vw, 1.28rem); line-height: 1.27; color: #253e78; }
+.ctai-steps span { display: block; font-size: clamp(.94rem, 2vw, 1.22rem); line-height: 1.38; margin-top: .18rem; }
+.ctai-slide[data-kind="compare"] .ctai-steps, .ctai-slide[data-kind="flow"] .ctai-steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.ctai-slide[data-kind="flow"] .ctai-steps li { border-left: 0; border-top: 4px solid #9faec8; }
+.ctai-slide[data-kind="flow"] .ctai-steps li.ctai-current { border-color: #3b5ea9; }
+.ctai-slide[data-kind="figure"] .ctai-steps { min-height: 5rem; }
+.ctai-slide[data-kind="figure"] .ctai-steps li { display: none; }
+.ctai-slide[data-kind="figure"] .ctai-steps li.ctai-current { display: block; }
+.ctai-figure { margin: 0; }
+.ctai-figure a { color: #294d9b; display: inline-block; font-size: .88rem; padding: .4rem 0; }
+.ctai-figure-window { width: 100%; margin: auto; overflow: hidden; position: relative; background: white; }
+.ctai-figure-window img { position: absolute; max-width: none; height: auto; }
+.ctai-figure-window[data-plot="heatmaps"] { aspect-ratio: 800 / 182; }
+.ctai-figure-window[data-plot="heatmaps"] img { width: 100%; left: 0; top: -34.62%; }
+.ctai-figure-window[data-plot="severing"] { aspect-ratio: 510 / 212; max-width: 650px; }
+.ctai-figure-window[data-plot="severing"] img { width: 156.86%; left: -29.41%; top: -14.15%; }
+.ctai-figure-window mark {
+  display: none;
+  position: absolute;
+  border: 2px solid #154199;
+  border-radius: .2rem;
+  background: transparent;
+  box-shadow: 0 0 0 1px #fff;
+  pointer-events: none;
+}
+.ctai-figure-window[data-stage="1"] mark[data-stage="1"],
+.ctai-figure-window[data-stage="2"] mark[data-stage="2"] { display: block; }
+.ctai-diagram { display: grid; gap: .25rem; justify-content: center; }
+.ctai-diagram small { text-align: center; color: #38537f; font-weight: 650; }
+.ctai-diagram-grid { display: grid; gap: 2px; margin: auto; }
+.ctai-diagram-grid span { display: grid; place-items: center; background: #e2e8f5; color: #38537f; }
+.ctai-diagram[data-diagram="xor"] .ctai-diagram-grid { grid-template-columns: repeat(2, 2.2rem); }
+.ctai-diagram[data-diagram="xor"] .ctai-diagram-grid span { min-height: 2rem; font-weight: 800; border-radius: .2rem; }
+.ctai-diagram[data-diagram="xor"] .ctai-diagram-grid .positive { background: #395caa; color: white; }
+.ctai-diagram[data-diagram="kernel"] .ctai-diagram-grid { grid-template-columns: repeat(7, clamp(.55rem, 2vw, 1rem)); }
+.ctai-diagram[data-diagram="patches"] .ctai-diagram-grid { grid-template-columns: repeat(14, clamp(.4rem, 1.4vw, .75rem)); gap: 1px; }
+.ctai-diagram-grid span:empty { aspect-ratio: 1; }
+.ctai-diagram-grid .selected { background: #4a70c3; }
+.ctai-bars { display: grid; gap: .4rem; }
+.ctai-bars div { display: grid; grid-template-columns: minmax(6.6rem, 25%) minmax(0, 1fr) 3.3rem; align-items: center; gap: .45rem; font-size: .9rem; }
+.ctai-bars meter { width: 100%; height: 1rem; accent-color: #3b5eab; }
+.ctai-watch-review {
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(37%, 380px);
+  flex-shrink: 0;
+  padding: 1rem;
+  background: #151d2b;
+  border-left: 1px solid var(--watch-border);
+}
+.ctai-watch-review label { display: block; font-size: .9rem; color: #c6d2e7; margin-bottom: .35rem; }
+#ctaiWatchSelect { width: 100%; }
+#ctaiWatchOutline { display: grid; gap: .3rem; margin-block: .6rem 1rem; }
+#ctaiWatchOutline button { text-align: left; font-weight: 500; }
+.ctai-watch-review details { padding: .5rem 0; border-top: 1px solid var(--watch-border); }
+.ctai-watch-review details summary { min-height: 44px; cursor: pointer; display: list-item; padding-block: .5rem; }
+.ctai-watch-review p { line-height: 1.5; padding-bottom: .55rem; }
+#ctaiWatchTranscript p { color: #dce5f6; }
+#ctaiWatchSources { padding-left: 1.2rem; }
+#ctaiWatchSources li { margin-bottom: .65rem; }
+#ctaiWatchSources a { color: #b4caff; }
+.ctai-watch-footer {
+  border-top: 1px solid var(--watch-border);
+  padding-bottom: max(.65rem, env(safe-area-inset-bottom));
+}
+#ctaiWatchTime { width: 100%; height: 24px; margin: 0; accent-color: #9db9fb; cursor: pointer; }
+#ctaiWatch .ctai-watch-play { min-width: 5.4rem; background: #d6e3ff; border-color: #d6e3ff; color: #182b56; }
+#ctaiWatchClock { margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ctaiWatchStatus { color: #ffd29b; font-size: .9rem; }
+.ctai-watch-launch { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin-block: .55rem; }
+.ctai-watch-launch .btn { min-height: 46px; }
+@media (max-width: 760px) {
+  .ctai-watch-review { position: absolute; inset: 0 0 0 auto; width: min(100%, 380px); box-shadow: -10px 0 35px #0e15276b; }
+}
+@media (max-width: 500px) {
+  .ctai-watch-controls { flex-wrap: wrap; gap: .35rem; }
+  #ctaiWatch .ctai-watch-controls button { padding-inline: .5rem; min-width: 0; }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  .ctai-watch-stage { padding: .65rem; }
+  .ctai-slide { padding: 1rem; }
+  #ctaiWatchSlideTitle { font-size: clamp(1.45rem, 4vw, 2.6rem); }
+  .ctai-slide-body { margin-top: .8rem; }
+}

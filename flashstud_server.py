@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Items to fill: 0
 """Serve FlashStud locally and sync subject-organized decks and practice packs."""
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sqlite3
 import socket
 import sys
@@ -18,12 +20,80 @@ import webbrowser
 import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 APP_DIR = Path(__file__).resolve().parent
 DECK_DIR = APP_DIR / "decks"
 PRACTICE_DIR = APP_DIR / "practice"
 DECK_SUFFIXES = {".csv", ".tsv", ".txt", ".apkg"}
+SUBJECTS = None
+SYNC_FILE = None
+SYNC_LOCK = threading.Lock()
+SYNC_LIMIT = 32 * 1024 * 1024
+SYNC_GROUPS = {
+    "decks", "cards", "ratings", "histories", "quizzes", "settings", "preferences",
+    "customColors", "labels", "notes", "bookmarks", "categoryColors", "practiceProgress",
+    "listeningProgress", "focusSessions", "goals", "watch", "watchCompleted",
+}
+APP_ASSETS = {"/", "/index.html", "/manifest.json", "/icon-180.png",
+              "/icon-192.png", "/icon-512.png", "/icon-512-maskable.png", "/favicon.ico",
+              "/ctai-watch.js", "/ctai-watch.css", "/flashstud-sync.js"}
+
+
+def read_sync_state() -> dict:
+    try:
+        with SYNC_FILE.open(encoding="utf-8") as source:
+            return json.load(source)
+    except FileNotFoundError:
+        return {"revision": 0, "records": {}, "clients": {}}
+
+
+def write_sync_state(state: dict) -> None:
+    # Keep the previous state intact until the complete update is on disk.
+    target = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=SYNC_FILE.parent,
+                                         prefix=".flashstud-", delete=False)
+    temporary = Path(target.name)
+    try:
+        with target:
+            json.dump(state, target, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+            target.flush()
+            os.fsync(target.fileno())
+        temporary.replace(SYNC_FILE)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def validate_sync_batch(batch: dict) -> None:
+    if not isinstance(batch, dict) or not re.fullmatch(r"[a-z0-9-]{16,80}", str(batch.get("client", ""))):
+        raise ValueError("Invalid sync client.")
+    changes = batch.get("changes")
+    if not isinstance(changes, list):
+        raise ValueError("Missing changes.")
+    previous = 0
+    for change in changes:
+        if not isinstance(change, list) or len(change) != 5:
+            raise ValueError("Invalid change.")
+        sequence, group, key, value, seed = change
+        if (type(sequence) is not int or not previous < sequence <= 2**53 - 1
+                or not isinstance(group, str) or group not in SYNC_GROUPS
+                or not isinstance(key, str) or not key or len(key) > 2048
+                or type(seed) is not bool):
+            raise ValueError("Invalid change.")
+        previous = sequence
+
+
+def apply_sync_batch(state: dict, batch: dict) -> None:
+    client = batch["client"]
+    acknowledged = state["clients"].get(client, 0)
+    for sequence, group, key, value, seed in batch["changes"]:
+        if sequence <= acknowledged:
+            continue
+        records = state["records"].setdefault(group, {})
+        # A newly connected device contributes its existing records. Keep
+        # deletions so a browser with an older cache cannot restore them.
+        if not seed or key not in records:
+            records[key] = value
+        state["clients"][client] = sequence
 
 
 def read_only_uri(path: Path) -> str:
@@ -56,6 +126,7 @@ def deck_paths() -> list[Path]:
     return sorted(
         (path for path in DECK_DIR.rglob("*")
          if path.is_file() and not any(part.startswith(".") for part in path.relative_to(DECK_DIR).parts)
+         and (SUBJECTS is None or path.relative_to(DECK_DIR).parts[0] in SUBJECTS)
          and path.suffix.lower() in DECK_SUFFIXES),
         key=lambda item: item.relative_to(DECK_DIR).as_posix().casefold(),
     )
@@ -65,8 +136,10 @@ def practice_paths() -> list[Path]:
     if not PRACTICE_DIR.exists():
         return []
     return sorted(
-        (path for path in PRACTICE_DIR.rglob("*.practice.json")
-         if path.is_file() and not any(part.startswith(".") for part in path.relative_to(PRACTICE_DIR).parts)),
+        (path for path in PRACTICE_DIR.rglob("*.practice.*")
+         if path.is_file() and path.name.endswith((".practice.json", ".practice.md"))
+         and (SUBJECTS is None or path.relative_to(PRACTICE_DIR).parts[0] in SUBJECTS)
+         and not any(part.startswith(".") for part in path.relative_to(PRACTICE_DIR).parts)),
         key=lambda item: item.relative_to(PRACTICE_DIR).as_posix().casefold(),
     )
 
@@ -120,25 +193,98 @@ def deck_payload() -> dict:
 def practice_manifest() -> dict:
     digest = hashlib.sha256()
     entries = []
-    for path in practice_paths():
+    paths = practice_paths()
+    for path in paths:
         stat = path.stat()
         name = path.relative_to(PRACTICE_DIR).as_posix()
         digest.update(name.encode("utf-8"))
         digest.update(str(stat.st_mtime_ns).encode("ascii"))
         digest.update(str(stat.st_size).encode("ascii"))
         entries.append({"name": name, "mtime": stat.st_mtime, "size": stat.st_size})
+    for directory in sorted({path.parent for path in paths}):
+        for path in sorted(directory.iterdir()):
+            if path.is_file() and (path.name == "ctai.watch.json"
+                                   or path.name.endswith((".listen.md", ".listen.mp3"))
+                                   or re.fullmatch(r"(?:learn|exam)-[a-z0-9-]+\.png", path.name)):
+                stat = path.stat()
+                digest.update(str(path.relative_to(PRACTICE_DIR)).encode("utf-8"))
+                digest.update(str((stat.st_mtime_ns, stat.st_size)).encode("ascii"))
     return {"files": entries, "manifestHash": digest.hexdigest()}
+
+
+def markdown_practice(text: str, name: str) -> dict:
+    """Read a heading, instructions, and question sections with marking points."""
+    header, *sections = text.split("\n## ")
+    heading, _, description = header.strip().partition("\n")
+    if not heading.startswith("# ") or not sections:
+        raise ValueError(f"Missing title or question sections in {name}")
+    tasks = []
+    for index, section in enumerate(sections, 1):
+        title, _, body = section.partition("\n")
+        prompt, marker, solution = body.partition("\n### Marking points\n")
+        if not (title.strip() and prompt.strip() and marker and solution.strip()):
+            raise ValueError(f"Incomplete question {index} in {name}")
+        tasks.append({
+            "id": f"q{index}", "title": title.strip(),
+            "prompt": prompt.strip(), "solution": solution.strip(),
+        })
+    instructions = []
+    pack = {"title": heading[2:].strip(), "tasks": tasks}
+    for line in description.splitlines():
+        if line.startswith("Study path: "):
+            pack["dashboardShortcut"] = {"label": line[len("Study path: "):], "mode": "guided"}
+        elif line.startswith("Shortcut: "):
+            pack["dashboardShortcut"] = {"label": line[len("Shortcut: "):]}
+        elif not line.startswith("Items to fill:"):
+            instructions.append(line)
+    pack["description"] = "\n".join(instructions).strip()
+    return pack
 
 
 def practice_payload() -> dict:
     manifest = practice_manifest()
     packs = []
     for entry in manifest["files"]:
-        path = PRACTICE_DIR / entry["name"]
-        pack = json.loads(path.read_text(encoding="utf-8-sig"))
-        pack["sourceFile"] = entry["name"]
+        name = entry["name"]
+        path = PRACTICE_DIR / name
+        text = path.read_text(encoding="utf-8-sig")
+        pack = markdown_practice(text, name) if path.suffix == ".md" else json.loads(text)
+        pack.setdefault("id", name)
+        pack.setdefault("subject", Path(name).parts[0] if "/" in name else "General")
+        pack["sourceFile"] = name
+        if pack.get("dashboardShortcut", {}).get("mode") == "guided":
+            pack["listening"] = listening_episodes(path.parent)
+            if pack["subject"] == "CTAI" and (path.parent / "ctai.watch.json").is_file():
+                pack["presentation"] = True
         packs.append(pack)
     return {"packs": packs, "manifestHash": manifest["manifestHash"]}
+
+
+def listening_episodes(directory: Path) -> list:
+    if directory.parent != PRACTICE_DIR or not re.fullmatch(r"[a-zA-Z0-9_-]+", directory.name):
+        return []
+    episodes = []
+    for transcript in sorted(directory.glob("*.listen.md")):
+        audio = transcript.with_suffix(".mp3")
+        if not audio.is_file() or not re.fullmatch(r"[a-z0-9-]+\.listen\.mp3", audio.name):
+            continue
+        title, _, text = transcript.read_text(encoding="utf-8-sig").partition("\n")
+        turns = re.findall(r"^\*\*(Learner|Tutor)\.\*\* (.+)$", text, re.M)
+        if title.startswith("# ") and turns:
+            prefix = f"/listening/{quote(directory.name)}/"
+            series = re.search(r"^Series: (.+)$", text, re.M)
+            visuals = [
+                {"src": prefix + quote(name), "caption": caption}
+                for name, caption in re.findall(
+                    r"^Visual: ((?:learn|exam)-[a-z0-9-]+\.png) \| (.+)$", text, re.M
+                )
+                if (directory / name).is_file()
+            ]
+            episodes.append({
+                "title": title[2:].strip(), "src": prefix + quote(audio.name), "turns": turns,
+                "series": series[1].strip() if series else "Full course", "visuals": visuals,
+            })
+    return episodes
 
 
 # --- Anki .apkg import ------------------------------------------------------
@@ -253,8 +399,76 @@ class FlashStudHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(APP_DIR), **kwargs)
 
+    def send_head(self):
+        path = urlparse(self.path).path
+        if path == "/watch/ctai.json":
+            if SUBJECTS is None or "CTAI" in SUBJECTS:
+                try:
+                    deck = (PRACTICE_DIR / "CTAI" / "ctai.watch.json").open("rb")
+                except FileNotFoundError:
+                    pass
+                else:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(os.fstat(deck.fileno()).st_size))
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    return deck
+            self.send_error(404)
+            return None
+        if path.startswith("/listening/"):
+            return self.send_listening_media(path)
+        if SUBJECTS is not None and path not in APP_ASSETS:
+            self.send_error(404, "Not found")
+            return None
+        return super().send_head()
+
+    def send_listening_media(self, path: str):
+        match = re.fullmatch(
+            r"/listening/([a-zA-Z0-9_-]+)/([a-z0-9-]+\.listen\.mp3|(?:learn|exam)-[a-z0-9-]+\.png)", path
+        )
+        if not match or (SUBJECTS is not None and match[1] not in SUBJECTS):
+            self.send_error(404)
+            return None
+        directory = PRACTICE_DIR / match[1]
+        try:
+            data = (directory / match[2]).read_bytes()
+        except OSError:
+            self.send_error(404)
+            return None
+        size = len(data)
+        start, end = 0, size - 1
+        requested = self.headers.get("Range")
+        if requested:
+            limits = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", requested)
+            if limits and limits[1]:
+                start = int(limits[1])
+                if limits[2]:
+                    end = min(end, int(limits[2]))
+            elif limits and limits[2]:
+                start = max(0, size - int(limits[2]))
+            else:
+                start = size
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return None
+        self.send_response(206 if requested else 200)
+        if requested:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Type", "image/png" if match[2].endswith(".png") else "audio/mpeg")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        return io.BytesIO(data[start:end + 1])
+
     def do_GET(self):  # noqa: N802 - HTTP handler API
         request_path = urlparse(self.path).path
+        if request_path == "/api/sync":
+            self.handle_sync()
+            return
         if request_path in {"/api/decks", "/api/decks/manifest"}:
             try:
                 payload = deck_manifest() if request_path.endswith("/manifest") else deck_payload()
@@ -274,7 +488,7 @@ class FlashStudHandler(SimpleHTTPRequestHandler):
             try:
                 payload = practice_manifest() if request_path.endswith("/manifest") else practice_payload()
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            except (OSError, ValueError) as error:
                 body = json.dumps({"error": str(error)}).encode("utf-8")
                 self.send_response(500)
             else:
@@ -288,7 +502,11 @@ class FlashStudHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):  # noqa: N802 - HTTP handler API
-        if urlparse(self.path).path != "/api/import/apkg":
+        path = urlparse(self.path).path
+        if path == "/api/sync":
+            self.handle_sync()
+            return
+        if path != "/api/import/apkg":
             self.send_error(404, "Not found")
             return
         # The browser posts the raw bytes with the name in a header, which
@@ -314,6 +532,52 @@ class FlashStudHandler(SimpleHTTPRequestHandler):
             return
         title = Path(name).stem or "Anki import"
         self.send_json({"files": [{"name": name, "title": title, "subject": "Anki", "text": text}]})
+
+    def handle_sync(self) -> None:
+        if SYNC_FILE is None:
+            self.send_response(204)
+            self.send_header("X-FlashStud-Sync", "off")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        batch = None
+        if self.command == "POST":
+            origin = self.headers.get("Origin")
+            host = self.headers.get("Host")
+            if self.headers.get_content_type() != "application/json" or (
+                origin and origin not in {f"http://{host}", f"https://{host}"}
+            ):
+                self.send_json({"error": "Sync requires a same-origin JSON request."}, status=403)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= SYNC_LIMIT:
+                    self.send_json({"error": "Sync request is empty or too large."}, status=413)
+                    return
+                batch = json.loads(self.rfile.read(length))
+                validate_sync_batch(batch)
+            except (ValueError, RecursionError):
+                self.send_json({"error": "Invalid sync request."}, status=400)
+                return
+        try:
+            with SYNC_LOCK:
+                state = read_sync_state()
+                if batch and batch["changes"] and batch["changes"][-1][0] > state["clients"].get(batch["client"], 0):
+                    apply_sync_batch(state, batch)
+                    state["revision"] += 1
+                    write_sync_state(state)
+        except (OSError, ValueError, RecursionError) as error:
+            self.log_error("Could not save FlashStud sync data: %s", error)
+            self.send_json({"error": "Shared study data is unavailable."}, status=503)
+            return
+        since = parse_qs(urlparse(self.path).query).get("since", [""])[0]
+        if batch is None and since == str(state["revision"]):
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        body = {"revision": state["revision"], "records": state["records"]}
+        self.send_json(body)
 
     def send_json(self, payload: dict, status: int = 200) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -349,11 +613,22 @@ def flashstud_already_serving(host: str, port: int) -> bool:
 
 
 def main() -> int:
+    global SUBJECTS, SYNC_FILE
     parser = argparse.ArgumentParser(description="Run FlashStud with automatic deck-folder sync.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--subjects", nargs="+", metavar="NAME",
+                        help="Serve only these course libraries and the app assets")
+    parser.add_argument("--sync-file", type=Path,
+                        help="Share study data on this private server using a state file outside the app folder")
     args = parser.parse_args()
+    SUBJECTS = set(args.subjects) if args.subjects else None
+    if args.sync_file:
+        SYNC_FILE = args.sync_file.resolve()
+        if SYNC_FILE == APP_DIR or APP_DIR in SYNC_FILE.parents:
+            parser.error("--sync-file must be outside the app folder")
+        SYNC_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     url = f"http://{args.host}:{args.port}/index.html"
     try:
